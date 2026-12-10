@@ -41,42 +41,39 @@
     }
   </section>
 
-  <!-- DESTAQUES -->
-  <section class="destaques">
-    <header class="destaques-topo">
-      <div>
-        <p class="rotulo">Nossos favoritos</p>
-        <h2>Feito com cuidado,<br />servido com carinho</h2>
-      </div>
-      <a routerLink="/cardapio" class="btn btn-vazado">Ver cardápio completo</a>
-    </header>
-
-    <div class="destaques-grid">
-      @for (p of destaques; track p.nome) {
-        <article class="card-produto">
-          <img [src]="p.imagem" [alt]="p.nome" loading="lazy" />
-          <div class="card-corpo">
-            <h3>{{ p.nome }}</h3>
-            <p>{{ p.descricao }}</p>
-            <div class="card-rodape">
-              <strong>R$ {{ p.preco.toFixed(2).replace('.', ',') }}</strong>
-              <button
-                type="button"
-                (click)="adicionar(p)"
-                [attr.aria-label]="'Adicionar ' + p.nome + ' ao carrinho'"
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </article>
-      }
+  <!-- DIVISOR: liga a faixa de diferenciais ao carrossel -->
+  @if (destaques.length > 0) {
+    <div class="divisor" aria-hidden="true">
+      <span class="divisor-linha divisor-esq"></span>
+      <svg class="divisor-grao" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+        <ellipse cx="12" cy="12" rx="5.5" ry="8.5" transform="rotate(35 12 12)" />
+        <path d="M8.2 6.6c3.6 1.6 3.4 4.6 1.6 6.4s-1.4 3.4 2.4 4.8" />
+      </svg>
+      <span class="divisor-linha divisor-dir"></span>
     </div>
-  </section>
+
+    <!-- DESTAQUES (CARROSSEL "NOSSOS FAVORITOS" - PEEK) -->
+    <section id="destaques" class="dc" aria-labelledby="titulo-favoritos">
+      <div class="dc-cabecalho">
+        <span class="dc-eyebrow">DESTAQUES DA CASA</span>
+        <h2 id="titulo-favoritos" class="dc-titulo">Os <em>favoritos</em> do momento</h2>
+        <p class="dc-subtitulo">Experimente o que todos estão amando por aqui.</p>
+      </div>
+
+      <app-carrossel-peek
+        [itens]="destaques"
+        [selos]="destaqueSelos"
+        [visiveis]="4"
+        pasta=""
+        (adicionar)="adicionarAoCarrinho($event)"
+      ></app-carrossel-peek>
+    </section>
+  }
 
   <app-sobre></app-sobre>
   <app-local></app-local>
   <app-playlist></app-playlist>
+  <app-avaliacoes></app-avaliacoes>
 </main>
 
 <app-rodape></app-rodape>

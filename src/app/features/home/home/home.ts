@@ -6,19 +6,26 @@ import { Local } from './pginicial/local/local';
 import { Playlist } from './pginicial/playlist/playlist';
 import { Rodape } from './pginicial/rodape/rodape';
 import { Menu } from './pginicial/menu/menu';
-
-interface Destaque {
-  nome: string;
-  descricao: string;
-  preco: number;
-  precoAntigo: string;
-  imagem: string;
-}
+import { Avaliacoes } from './pginicial/avaliacoes/avaliacoes';
+import {
+  CarrosselPeekComponent,
+  type ItemCarrossel,
+} from '../../cardapio/cardapio/carrosel-peek/carrosel-peek';
+import { DESTAQUE_SELOS, DESTAQUES_INICIAIS } from '../../cardapio/cardapio/favoritos-data';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, Menu, Sobre, Local, Playlist, Rodape],
+  imports: [
+    RouterLink,
+    Menu,
+    Sobre,
+    Local,
+    Playlist,
+    Rodape,
+    CarrosselPeekComponent,
+    Avaliacoes,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -32,8 +39,8 @@ export class Home {
     {
       titulo: 'Grãos selecionados',
       texto: 'Origem cuidadosa e torra na medida certa.',
-      icone:
-        'M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9ZM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3',
+      // TODO: cole aqui o seu path original (essa linha ficou escondida no arquivo corrompido)
+      icone: 'M5 8h11v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8z M16 9h2a2 2 0 0 1 0 4h-2',
     },
     {
       titulo: 'Sempre fresco',
@@ -52,39 +59,10 @@ export class Home {
     },
   ];
 
-  // Produtos que existem no cardápio (mesmos nomes, preços e imagens)
-  destaques: Destaque[] = [
-    {
-      nome: 'Bolo de Cenoura',
-      descricao: 'Cobertura cremosa de brigadeiro belga.',
-      preco: 12,
-      precoAntigo: '',
-      imagem: 'bolodecenora.jpg',
-    },
-    {
-      nome: 'Croissants Doce',
-      descricao: 'Creme de natas e morangos frescos.',
-      preco: 18,
-      precoAntigo: '',
-      imagem: 'croacandoce.jpg',
-    },
-    {
-      nome: 'Brownie',
-      descricao: 'Cremoso por dentro, com casquinha craquelada.',
-      preco: 7,
-      precoAntigo: '',
-      imagem: 'brownie.jpg',
-    },
-    {
-      nome: 'Torta de Morango',
-      descricao: 'Massa amanteigada e morangos frescos.',
-      preco: 35,
-      precoAntigo: '40.00',
-      imagem: 'tortademorango.jpg',
-    },
-  ];
+  readonly destaques = DESTAQUES_INICIAIS;
+  readonly destaqueSelos = DESTAQUE_SELOS;
 
-  adicionar(produto: Destaque): void {
+  adicionarAoCarrinho(produto: ItemCarrossel): void {
     this.carrinhoService.adicionarProduto(produto);
     alert(`${produto.nome} foi adicionado ao carrinho!`);
   }
