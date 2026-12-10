@@ -268,7 +268,7 @@ export class Login {
   endereco,
 });
 
-    
+
     // Ainda não existe backend nem método de cadastro no AuthService (que é compartilhado
     // com o grupo), então por enquanto o cadastro reaproveita o login mock: a pessoa já fica logada.
     // Os outros dados (nome, nascimento e endereço) são validados acima, mas ainda não são salvos.

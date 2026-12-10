@@ -167,7 +167,7 @@ export class AdminProfileComponent {
   ];
 permissoes: { nome: string; ativa: boolean }[] = [];
 
- 
+
 
   constructor() {
     // localStorage só existe no navegador (no SSR daria erro e tela branca).
