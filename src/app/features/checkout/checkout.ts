@@ -3,6 +3,8 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 import {
   CarrinhoService,
@@ -10,6 +12,16 @@ import {
 } from '../carrinho/carrinho/carrinho.service';
 
 import { CepService } from '../../core/services/cep.service';
+import { AuthService } from '../../core/services/auth.service';
+
+interface RespostaPedido {
+  id: string;
+  numero: number;
+  total: number;
+  desconto: number;
+  status: string;
+  createdAt: string;
+}
 
 @Component({
   selector: 'app-checkout',
@@ -21,10 +33,13 @@ import { CepService } from '../../core/services/cep.service';
 export class Checkout {
   constructor(
     private carrinhoService: CarrinhoService,
-    private cepService: CepService
+    private cepService: CepService,
+    private http: HttpClient,
+    private authService: AuthService
   ) {}
 
-  // PRODUTOS DO CARRINHO
+  enviando = false;
+
   get produtos(): ProdutoCarrinho[] {
     return this.carrinhoService.getProdutos();
   }
@@ -53,7 +68,7 @@ export class Checkout {
   precisaTroco: boolean | null = null;
   valorTroco = 0;
 
-  // MENSAGEM DE ERRO
+  // MENSAGENS
   mensagemErro = '';
 
   // DESCONTO
@@ -115,7 +130,7 @@ export class Checkout {
     });
   }
 
-  // FORMATAR NÚMERO DO CARTÃO
+  // FORMATAR CARTÃO
   formatarCartao(): void {
     const numeros = this.numeroCartao
       .replace(/\D/g, '')
@@ -142,17 +157,16 @@ export class Checkout {
       .slice(0, 4);
   }
 
-  // COPIAR CHAVE PIX
+  // COPIAR PIX
   copiarPix(): void {
     if (!navigator.clipboard) {
-      this.mensagemErro = 'Seu navegador não permite copiar automaticamente.';
+      this.mensagemErro =
+        'Seu navegador não permite copiar automaticamente.';
       return;
     }
 
     navigator.clipboard.writeText('aromacafe@gmail.com')
-      .then(() => {
-        alert('Chave Pix copiada!');
-      })
+      .then(() => alert('Chave Pix copiada!'))
       .catch(() => {
         this.mensagemErro = 'Não foi possível copiar a chave Pix.';
       });
@@ -179,7 +193,11 @@ export class Checkout {
   }
 
   // FINALIZAR PEDIDO
-  finalizarPedido(): void {
+  async finalizarPedido(): Promise<void> {
+    if (this.enviando || this.pedidoFinalizado) {
+      return;
+    }
+
     this.mensagemErro = '';
 
     // CARRINHO
@@ -207,10 +225,7 @@ export class Checkout {
     // TELEFONE
     const telefoneLimpo = this.telefone.replace(/\D/g, '');
 
-    if (
-      telefoneLimpo.length < 10 ||
-      telefoneLimpo.length > 11
-    ) {
+    if (telefoneLimpo.length < 10 || telefoneLimpo.length > 11) {
       this.mensagemErro = 'Informe um telefone válido com DDD.';
       return;
     }
@@ -247,9 +262,8 @@ export class Checkout {
       return;
     }
 
-    // CARTÃO
+    // VALIDAÇÃO DO CARTÃO
     if (this.formaPagamento === 'Cartão') {
-
       if (!this.tipoCartao) {
         this.mensagemErro = 'Escolha crédito ou débito.';
         return;
@@ -261,7 +275,8 @@ export class Checkout {
       }
 
       if (this.numeroCartao.replace(/\D/g, '').length !== 16) {
-        this.mensagemErro = 'Informe um número de cartão com 16 dígitos.';
+        this.mensagemErro =
+          'Informe um número de cartão com 16 dígitos.';
         return;
       }
 
@@ -298,18 +313,119 @@ export class Checkout {
       return;
     }
 
-    // GUARDAR VALORES
-    this.totalPedido = this.total;
-    this.descontoPedido = this.desconto;
+    // VERIFICAR TOKEN
+    const token = this.authService.getToken();
 
-    // GERAR NÚMERO
-    this.numeroPedido =
-      Math.floor(Math.random() * 90000) + 10000;
+    if (!token) {
+      this.mensagemErro =
+        'Sua sessão expirou. Faça login novamente.';
+      return;
+    }
 
-    // FINALIZAR
-    this.pedidoFinalizado = true;
+    // VALIDAR PRODUTOS
+    const itensInvalidos = this.produtos.some((produto) =>
+      !produto.id ||
+      !/^[a-fA-F0-9]{24}$/.test(produto.id) ||
+      !['food', 'drink'].includes(produto.tipo || '') ||
+      !Number.isInteger(produto.quantidade) ||
+      produto.quantidade < 1
+    );
 
-    // LIMPAR CARRINHO
-    this.carrinhoService.limparCarrinho();
+    if (itensInvalidos) {
+      this.mensagemErro =
+        'Um ou mais produtos não possuem identificação válida no banco de dados. Atualize o cardápio e adicione os produtos novamente.';
+      return;
+    }
+
+    // MONTAR OS ITENS
+    const itens = this.produtos.map((produto) => ({
+      produtoId: produto.id!,
+      tipo: produto.tipo!,
+      quantidade: produto.quantidade
+    }));
+
+    // MONTAR OS DADOS DO PEDIDO
+    const pedido = {
+      nome: this.nome.trim(),
+      email: this.email.trim(),
+      telefone: telefoneLimpo,
+      cep: cepLimpo || undefined,
+      endereco: this.endereco.trim(),
+      numero: this.numero.trim(),
+      bairro: this.bairro.trim(),
+      complemento: this.complemento.trim() || undefined,
+      formaPagamento: this.formaPagamento,
+      tipoCartao:
+        this.formaPagamento === 'Cartão'
+          ? this.tipoCartao
+          : undefined,
+      valorTroco:
+        this.formaPagamento === 'Dinheiro' &&
+        this.precisaTroco === true
+          ? Number(this.valorTroco)
+          : undefined,
+      itens
+    };
+
+    // ENVIAR AO BACKEND
+    this.enviando = true;
+
+    try {
+      const resposta = await firstValueFrom(
+        this.http.post<RespostaPedido>(
+          '/api/orders',
+          pedido,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        )
+      );
+
+      // GUARDAR A RESPOSTA REAL DO SERVIDOR
+      this.numeroPedido = resposta.numero;
+      this.totalPedido = resposta.total;
+      this.descontoPedido = resposta.desconto;
+
+      // CONFIRMAR SOMENTE APÓS SUCESSO
+      this.pedidoFinalizado = true;
+
+      // LIMPAR CARRINHO APÓS SALVAR
+      this.carrinhoService.limparCarrinho();
+
+      // LIMPAR DADOS SENSÍVEIS DO FORMULÁRIO
+      this.numeroCartao = '';
+      this.nomeCartao = '';
+      this.validadeCartao = '';
+      this.cvvCartao = '';
+
+    } catch (erro) {
+      console.error('Erro ao criar pedido:', erro);
+
+      if (erro instanceof HttpErrorResponse) {
+        if (erro.status === 401) {
+          this.mensagemErro =
+            'Sua sessão expirou ou não é válida. Faça login novamente.';
+        } else if (erro.status === 400) {
+          this.mensagemErro =
+            erro.error?.message ||
+            'Os dados do pedido são inválidos. Confira os campos e produtos.';
+        } else if (erro.status === 404) {
+          this.mensagemErro =
+            'Um dos produtos não foi encontrado no cardápio. Atualize o carrinho.';
+        } else {
+          this.mensagemErro =
+            erro.error?.message ||
+            'Não foi possível registrar o pedido. Tente novamente.';
+        }
+      } else {
+        this.mensagemErro =
+          'Não foi possível conectar ao servidor.';
+      }
+
+    } finally {
+      this.enviando = false;
+    }
   }
 }

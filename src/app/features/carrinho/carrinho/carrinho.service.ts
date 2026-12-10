@@ -1,8 +1,13 @@
-// Importa o Injectable para podermos criar um serviço do Angular
+
 import { Injectable } from '@angular/core';
 
-// Define quais informações cada produto do carrinho possui
+// Identifica se o produto é uma comida ou uma bebida.
+export type TipoProduto = 'food' | 'drink';
+
+// Define as informações de cada produto armazenado no carrinho.
 export interface ProdutoCarrinho {
+  id?: string;
+  tipo?: TipoProduto;
   nome: string;
   descricao: string;
   preco: number;
@@ -10,191 +15,145 @@ export interface ProdutoCarrinho {
   quantidade: number;
 }
 
-// Diz que esse serviço poderá ser usado em qualquer parte da aplicação
+// Produto recebido de outras telas antes de entrar no carrinho.
+// A quantidade é opcional porque será definida automaticamente.
+export type NovoProdutoCarrinho = Omit<ProdutoCarrinho, 'quantidade'> & {
+  quantidade?: number;
+};
+
 @Injectable({
   providedIn: 'root',
 })
 export class CarrinhoService {
-  // Lista que guarda os produtos que estão no carrinho
   private produtos: ProdutoCarrinho[] = [];
-
-  // Guarda o valor do desconto aplicado
   private desconto: number = 0;
 
-  // Construtor do serviço
   constructor() {
-    // Verifica se o código está sendo executado no navegador
-    // O localStorage só existe no navegador
     if (typeof window !== 'undefined') {
-      // Se estiver no navegador, carrega os produtos salvos
       this.carregarCarrinho();
     }
   }
 
-  // =========================================================
-  // ADICIONAR PRODUTO
-  // =========================================================
+  // Adiciona um produto ao carrinho.
+  adicionarProduto(produto: NovoProdutoCarrinho): void {
+    const quantidade = produto.quantidade ?? 1;
 
-  adicionarProduto(produto: any): void {
-    // Procura se o produto já existe no carrinho
-    const produtoExistente = this.produtos.find((item) => item.nome === produto.nome);
+    // Verifica se o produto já existe no carrinho.
+    const produtoExistente = this.produtos.find(
+      (item) =>
+        item.id === produto.id &&
+        item.tipo === produto.tipo &&
+        item.nome === produto.nome,
+    );
 
-    // Se o produto já estiver no carrinho...
+    // Se já existir, aumenta sua quantidade.
     if (produtoExistente) {
-      // Apenas aumenta a quantidade
-      produtoExistente.quantidade++;
-
-      // Salva novamente o carrinho
+      produtoExistente.quantidade += quantidade;
       this.salvarCarrinho();
-
       return;
     }
 
-    // Cria um novo produto para colocar no carrinho
+    // Cria um novo produto com quantidade inicial.
     const novoProduto: ProdutoCarrinho = {
+      id: produto.id,
+      tipo: produto.tipo,
       nome: produto.nome,
       descricao: produto.descricao,
       preco: produto.preco,
       imagem: produto.imagem,
-      quantidade: 1,
+      quantidade,
     };
 
-    // Adiciona o novo produto à lista
     this.produtos.push(novoProduto);
-
-    // Salva o carrinho no localStorage
     this.salvarCarrinho();
   }
 
-  // =========================================================
-  // PEGAR PRODUTOS
-  // =========================================================
-
+  // Retorna todos os produtos do carrinho.
   getProdutos(): ProdutoCarrinho[] {
-    // Retorna todos os produtos que estão no carrinho
     return this.produtos;
   }
 
-  // =========================================================
-  // AUMENTAR QUANTIDADE
-  // =========================================================
-
+  // Aumenta a quantidade de um produto.
   aumentarQuantidade(produto: ProdutoCarrinho): void {
-    // Aumenta a quantidade do produto em 1
     produto.quantidade++;
-
-    // Salva a alteração
     this.salvarCarrinho();
   }
 
-  // =========================================================
-  // DIMINUIR QUANTIDADE
-  // =========================================================
-
+  // Diminui a quantidade de um produto.
   diminuirQuantidade(produto: ProdutoCarrinho): void {
-    // Só diminui se a quantidade for maior que 1
     if (produto.quantidade > 1) {
-      // Diminui a quantidade em 1
       produto.quantidade--;
-
-      // Salva a alteração
       this.salvarCarrinho();
     }
   }
 
-  // =========================================================
-  // REMOVER PRODUTO
-  // =========================================================
-
+  // Remove um produto do carrinho.
   removerProduto(produto: ProdutoCarrinho): void {
-    // Cria uma nova lista sem o produto que foi removido
     this.produtos = this.produtos.filter((item) => item !== produto);
-
-    // Salva a nova lista
     this.salvarCarrinho();
   }
 
-  // =========================================================
-  // CALCULAR TOTAL DOS PRODUTOS
-  // =========================================================
-
+  // Calcula o valor total dos produtos.
   getTotal(): number {
-    // Soma o preço de cada produto multiplicado pela quantidade
-    return this.produtos.reduce((total, produto) => total + produto.preco * produto.quantidade, 0);
+    return this.produtos.reduce(
+      (total, produto) => total + produto.preco * produto.quantidade,
+      0,
+    );
   }
 
-  // =========================================================
-  // LIMPAR CARRINHO
-  // =========================================================
-
+  // Limpa todos os produtos do carrinho.
   limparCarrinho(): void {
-    // Esvazia a lista de produtos
     this.produtos = [];
-
-    // Zera o desconto
     this.desconto = 0;
-
-    // Atualiza o localStorage
     this.salvarCarrinho();
   }
 
-  // =========================================================
-  // DEFINIR DESCONTO
-  // =========================================================
-
+  // Define o desconto do carrinho.
   definirDesconto(desconto: number): void {
-    // Guarda o valor do desconto
     this.desconto = desconto;
   }
 
-  // =========================================================
-  // PEGAR DESCONTO
-  // =========================================================
-
+  // Retorna o desconto atual.
   getDesconto(): number {
-    // Retorna o desconto atual
     return this.desconto;
   }
 
-  // =========================================================
-  // SALVAR CARRINHO
-  // =========================================================
-
+  // Salva os produtos no armazenamento local.
   private salvarCarrinho(): void {
-    // Verifica se estamos no navegador
     if (typeof window === 'undefined') {
       return;
     }
 
-    // Transforma a lista de produtos em texto
-    // para poder guardar no localStorage
-    const produtosString = JSON.stringify(this.produtos);
-
-    // Guarda os produtos no navegador
-    localStorage.setItem('carrinho', produtosString);
+    localStorage.setItem('carrinho', JSON.stringify(this.produtos));
   }
 
-  // =========================================================
-  // CARREGAR CARRINHO
-  // =========================================================
-
+  // Recupera os produtos salvos anteriormente.
   private carregarCarrinho(): void {
-    // Verifica se estamos no navegador
     if (typeof window === 'undefined') {
       return;
     }
 
-    // Procura no navegador se existe um carrinho salvo
     const produtosSalvos = localStorage.getItem('carrinho');
 
-    // Se encontrou produtos salvos...
     if (produtosSalvos) {
       try {
-        // Converte o texto salvo novamente para uma lista
-        this.produtos = JSON.parse(produtosSalvos);
-      } catch (erro) {
-        // Caso o conteúdo esteja corrompido,
-        // começa com o carrinho vazio
+        const dados: ProdutoCarrinho[] = JSON.parse(produtosSalvos);
+
+        this.produtos = Array.isArray(dados)
+          ? dados.filter(
+              (produto) =>
+                produto &&
+                typeof produto.nome === 'string' &&
+                typeof produto.preco === 'number',
+            ).map((produto) => ({
+              ...produto,
+              quantidade:
+                Number.isInteger(produto.quantidade) && produto.quantidade > 0
+                  ? produto.quantidade
+                  : 1,
+            }))
+          : [];
+      } catch {
         this.produtos = [];
       }
     }
