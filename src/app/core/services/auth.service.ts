@@ -1,58 +1,80 @@
+
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
-// Dados do usuário
 interface Usuario {
+  id?: string;
   nascimento: string;
   endereco: string;
   nome: string;
   email: string;
   foto?: string;
   provedor?: 'email' | 'google' | 'apple';
+  role?: string;
 }
 
-// Dados do perfil salvos por e-mail
 interface DadosPerfil {
   nome: string;
   nascimento: string;
   endereco: string;
 }
 
+interface RespostaAuth {
+  token: string;
+  usuario: {
+    id: string;
+    nome: string;
+    email: string;
+    role: string;
+  };
+}
+
+interface DadosCadastro {
+  nome: string;
+  email: string;
+  senha: string;
+  nascimento: string;
+  endereco: {
+    cep: string;
+    rua: string;
+    numero: string;
+    complemento?: string;
+    bairro: string;
+    cidade: string;
+    estado: string;
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-
   private readonly STORAGE_KEY = 'aroma_usuario';
   private readonly PERFIS_KEY = 'aroma_perfis';
+  private readonly TOKEN_KEY = 'aroma_token';
 
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly http = inject(HttpClient);
 
   usuarioLogado = signal<Usuario | null>(this.recuperarDoStorage());
 
-  // Recupera usuário salvo
   private recuperarDoStorage(): Usuario | null {
     if (!isPlatformBrowser(this.platformId)) {
       return null;
     }
 
-    const dados = localStorage.getItem(this.STORAGE_KEY);
-
-    if (!dados) {
-      return null;
-    }
-
     try {
-      return JSON.parse(dados) as Usuario;
+      const dados = localStorage.getItem(this.STORAGE_KEY);
+      return dados ? JSON.parse(dados) as Usuario : null;
     } catch {
       return null;
     }
   }
 
-  // Organiza a chave do perfil
   private chavePerfil(email: string): string {
     return email.trim().toLowerCase();
   }
 
-  // Lê os perfis
   private lerPerfis(): Record<string, DadosPerfil> {
     if (!isPlatformBrowser(this.platformId)) {
       return {};
@@ -67,39 +89,15 @@ export class AuthService {
     }
   }
 
-  // Salva os perfis
   private gravarPerfis(perfis: Record<string, DadosPerfil>): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
+    if (!isPlatformBrowser(this.platformId)) return;
 
-    try {
-      localStorage.setItem(
-        this.PERFIS_KEY,
-        JSON.stringify(perfis)
-      );
-    } catch {}
+    localStorage.setItem(
+      this.PERFIS_KEY,
+      JSON.stringify(perfis)
+    );
   }
 
-  // Recupera informações anteriores do perfil
-  private comPerfilSalvo(usuario: Usuario): Usuario {
-    const salvo = this.lerPerfis()[
-      this.chavePerfil(usuario.email)
-    ];
-
-    if (!salvo) {
-      return usuario;
-    }
-
-    return {
-      ...usuario,
-      nome: salvo.nome || usuario.nome,
-      nascimento: salvo.nascimento || usuario.nascimento,
-      endereco: salvo.endereco || usuario.endereco
-    };
-  }
-
-  // Salva usuário no navegador
   private salvarUsuario(usuario: Usuario): void {
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(
@@ -111,7 +109,104 @@ export class AuthService {
     this.usuarioLogado.set(usuario);
   }
 
-  // Decodifica token
+  private salvarSessao(
+    resposta: RespostaAuth,
+    nascimento = '',
+    endereco = ''
+  ): void {
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem(this.TOKEN_KEY, resposta.token);
+    }
+
+    const usuario: Usuario = {
+      id: resposta.usuario.id,
+      nome: resposta.usuario.nome,
+      email: resposta.usuario.email,
+      role: resposta.usuario.role,
+      nascimento,
+      endereco,
+      provedor: 'email',
+    };
+
+    this.salvarUsuario(usuario);
+
+    const perfis = this.lerPerfis();
+
+    perfis[this.chavePerfil(usuario.email)] = {
+      nome: usuario.nome,
+      nascimento,
+      endereco,
+    };
+
+    this.gravarPerfis(perfis);
+  }
+
+  getToken(): string | null {
+    if (!isPlatformBrowser(this.platformId)) {
+      return null;
+    }
+
+    return localStorage.getItem(this.TOKEN_KEY);
+  }
+
+  async login(email: string, senha: string): Promise<boolean> {
+    try {
+      const resposta = await firstValueFrom(
+        this.http.post<RespostaAuth>('/api/auth/login', {
+          email: email.trim().toLowerCase(),
+          senha,
+        })
+      );
+
+      const perfil = this.lerPerfis()[
+        this.chavePerfil(email)
+      ];
+
+      this.salvarSessao(
+        resposta,
+        perfil?.nascimento ?? '',
+        perfil?.endereco ?? ''
+      );
+
+      return true;
+    } catch (erro) {
+      console.error('Erro no login:', erro);
+      return false;
+    }
+  }
+
+  async cadastrar(dados: DadosCadastro): Promise<boolean> {
+    try {
+      const resposta = await firstValueFrom(
+        this.http.post<RespostaAuth>('/api/auth/register', {
+          nome: dados.nome.trim(),
+          email: dados.email.trim().toLowerCase(),
+          senha: dados.senha,
+          dataNascimento: dados.nascimento,
+          endereco: dados.endereco,
+        })
+      );
+
+      const enderecoTexto =
+        `${dados.endereco.rua}, ${dados.endereco.numero}` +
+        `${dados.endereco.complemento
+          ? ' - ' + dados.endereco.complemento
+          : ''}` +
+        ` - ${dados.endereco.bairro}, ${dados.endereco.cidade} - ${dados.endereco.estado}`;
+
+      this.salvarSessao(
+        resposta,
+        dados.nascimento,
+        enderecoTexto
+      );
+
+      return true;
+    } catch (erro) {
+      console.error('Erro no cadastro:', erro);
+      return false;
+    }
+  }
+
   private decodificarToken(token: string): any {
     const partes = token.split('.');
 
@@ -139,72 +234,8 @@ export class AuthService {
     );
   }
 
-  // LOGIN COM E-MAIL
-  login(email: string, senha: string): boolean {
-
-    if (email.includes('@') && senha.length >= 6) {
-
-      const usuario: Usuario = {
-        nome: email.split('@')[0],
-        email: email.trim(),
-        provedor: 'email',
-        nascimento: '',
-        endereco: ''
-      };
-
-      this.salvarUsuario(
-        this.comPerfilSalvo(usuario)
-      );
-
-      return true;
-    }
-
-    return false;
-  }
-
-  // CADASTRO DE USUÁRIO
-  cadastrar(dados: {
-    nome: string;
-    email: string;
-    senha: string;
-    nascimento: string;
-    endereco: string;
-  }): boolean {
-
-    if (
-      !dados.email.includes('@') ||
-      dados.senha.length < 6
-    ) {
-      return false;
-    }
-
-    const usuario: Usuario = {
-      nome: dados.nome.trim(),
-      email: dados.email.trim(),
-      provedor: 'email',
-      nascimento: dados.nascimento,
-      endereco: dados.endereco.trim()
-    };
-
-    const perfis = this.lerPerfis();
-
-    perfis[this.chavePerfil(usuario.email)] = {
-      nome: usuario.nome,
-      nascimento: usuario.nascimento,
-      endereco: usuario.endereco
-    };
-
-    this.gravarPerfis(perfis);
-    this.salvarUsuario(usuario);
-
-    return true;
-  }
-
-  // LOGIN COM GOOGLE
   loginComGoogle(credentialJwt: string): boolean {
-
     try {
-
       if (
         !credentialJwt ||
         !isPlatformBrowser(this.platformId)
@@ -218,34 +249,26 @@ export class AuthService {
         return false;
       }
 
-      const usuario: Usuario = {
+      this.salvarUsuario({
         nome: payload.name ?? payload.email.split('@')[0],
         email: payload.email,
         foto: payload.picture,
         provedor: 'google',
         nascimento: '',
-        endereco: ''
-      };
-
-      this.salvarUsuario(
-        this.comPerfilSalvo(usuario)
-      );
+        endereco: '',
+      });
 
       return true;
-
     } catch {
       return false;
     }
   }
 
-  // LOGIN COM APPLE
   loginComApple(
     idToken: string,
     nomeRecebido?: string
   ): boolean {
-
     try {
-
       if (
         !idToken ||
         !isPlatformBrowser(this.platformId)
@@ -259,48 +282,37 @@ export class AuthService {
         return false;
       }
 
-      const usuario: Usuario = {
+      this.salvarUsuario({
         nome:
           nomeRecebido ||
           payload.name ||
           payload.email.split('@')[0],
-
         email: payload.email,
         provedor: 'apple',
         nascimento: '',
-        endereco: ''
-      };
-
-      this.salvarUsuario(
-        this.comPerfilSalvo(usuario)
-      );
+        endereco: '',
+      });
 
       return true;
-
     } catch {
       return false;
     }
   }
 
-  // ATUALIZAR PERFIL
   atualizarPerfil(
     dados: Partial<
       Pick<Usuario, 'nome' | 'email' | 'nascimento' | 'endereco'>
     >
   ): void {
-
     const atual = this.usuarioLogado();
 
-    if (!atual) {
-      return;
-    }
+    if (!atual) return;
 
     const atualizado: Usuario = {
       ...atual,
-      ...dados
+      ...dados,
     };
 
-    // Guarda os dados por e-mail, para continuarem aí no próximo login
     const perfis = this.lerPerfis();
 
     const chaveAntiga = this.chavePerfil(atual.email);
@@ -313,20 +325,17 @@ export class AuthService {
     perfis[chaveNova] = {
       nome: atualizado.nome,
       nascimento: atualizado.nascimento,
-      endereco: atualizado.endereco
+      endereco: atualizado.endereco,
     };
 
     this.gravarPerfis(perfis);
     this.salvarUsuario(atualizado);
   }
 
-  // EXCLUIR CONTA
   excluirConta(): void {
-
     const atual = this.usuarioLogado();
 
     if (isPlatformBrowser(this.platformId)) {
-
       if (atual) {
         const perfis = this.lerPerfis();
 
@@ -338,24 +347,22 @@ export class AuthService {
       }
 
       localStorage.removeItem(this.STORAGE_KEY);
+      localStorage.removeItem(this.TOKEN_KEY);
     }
 
     this.usuarioLogado.set(null);
   }
 
-  // LOGOUT
   logout(): void {
-
     if (isPlatformBrowser(this.platformId)) {
       localStorage.removeItem(this.STORAGE_KEY);
+      localStorage.removeItem(this.TOKEN_KEY);
     }
 
     this.usuarioLogado.set(null);
   }
 
-  // VERIFICAR SE ESTÁ LOGADO
   get estaLogado(): boolean {
     return this.usuarioLogado() !== null;
   }
-
 }

@@ -1,16 +1,16 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-// Importa o cliente HTTP usado para chamar a API interna do projeto.
 import { HttpClient } from '@angular/common/http';
 import { CarrinhoService } from '../../carrinho/carrinho/carrinho.service';
 import { Rodape } from '../../home/home/pginicial/rodape/rodape';
 import { Menu } from '../../home/home/pginicial/menu/menu';
-// Carrossel "Nossos Favoritos" (estilo peek: o próximo card aparece cortado).
 import { CarrosselPeekComponent } from './carrosel-peek/carrosel-peek';
 import { DESTAQUE_SELOS } from './favoritos-data';
 
 interface Produto {
+  id?: string;
+  tipo?: 'food' | 'drink';
   nome: string;
   descricao: string;
   preco: number;
@@ -20,31 +20,23 @@ interface Produto {
 
 // Representa uma bebida devolvida pelo endpoint /api/drinks.
 interface BebidaApi {
-  // Identificador da bebida.
   id: number | string;
-  // Nome exibido no cardapio.
   name: string;
-  // Tipo da bebida, como quente ou gelada.
   type: string;
-  // Preco recebido da API.
   price: number;
-  // Descricao opcional da bebida.
   description?: string;
-  // Imagem opcional da bebida.
   image?: string;
 }
 
 // Representa o envelope de resposta usado pela API de bebidas.
 interface RespostaApi {
-  // Quantidade total de registros retornados.
   total: number;
-  // Lista de bebidas retornadas.
   data: BebidaApi[];
 }
 
 // Representa uma comida devolvida pelo endpoint /api/foods.
 interface ComidaApi {
-  id: number;
+  id: number | string;
   categoria: 'salgados' | 'doces';
   nome: string;
   descricao: string;
@@ -55,9 +47,7 @@ interface ComidaApi {
 
 // Representa o envelope de resposta usado pela API de comidas.
 interface RespostaComidasApi {
-  // Quantidade total de comidas retornadas.
   total: number;
-  // Lista de comidas retornadas.
   data: ComidaApi[];
 }
 
@@ -105,7 +95,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'croacan.jpg',
     },
-
     {
       nome: 'Croissants Recheados',
       descricao:
@@ -114,7 +103,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'croacanrecheado.jpg',
     },
-
     {
       nome: 'Misto Quente',
       descricao:
@@ -123,7 +111,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '16,99',
       imagem: 'misto.jpeg',
     },
-
     {
       nome: 'Pão com Mortadela',
       descricao: 'Pão com mortadela defumada e queijo mussarela.',
@@ -131,7 +118,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'pao com mortadela.jpeg',
     },
-
     {
       nome: 'Empadinhas',
       descricao:
@@ -140,7 +126,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'empadas.jpeg',
     },
-
     {
       nome: 'Pão de queijo',
       descricao:
@@ -149,7 +134,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '3.99',
       imagem: 'pao de queijo.jpeg',
     },
-
     {
       nome: 'Mini pão francês',
       descricao:
@@ -158,7 +142,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'pao.jpg',
     },
-
     {
       nome: 'Salgado',
       descricao:
@@ -167,7 +150,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'joelho.jpg',
     },
-
     {
       nome: 'Coxinha',
       descricao:
@@ -190,7 +172,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'bolodecenora.jpg',
     },
-
     {
       nome: 'Brownie',
       descricao:
@@ -199,7 +180,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'brownie.jpg',
     },
-
     {
       nome: 'Torta Cookie',
       descricao:
@@ -208,7 +188,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'tortadecookie.jpg',
     },
-
     {
       nome: 'Torta de Morango',
       descricao:
@@ -217,7 +196,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '40.00',
       imagem: 'tortademorango.jpg',
     },
-
     {
       nome: 'Croissants Doce',
       descricao:
@@ -226,7 +204,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'croacandoce.jpg',
     },
-
     {
       nome: 'Brigadeiro com Morango',
       descricao: 'Morango fresco inteiro coberto com brigadeiro cremoso e granulado de chocolate.',
@@ -234,7 +211,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '10.00',
       imagem: 'brigadeirocommorango.jpg',
     },
-
     {
       nome: 'Mini Churros',
       descricao:
@@ -243,7 +219,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'churros.jpg',
     },
-
     {
       nome: 'Sonhos',
       descricao:
@@ -252,7 +227,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       precoAntigo: '',
       imagem: 'sonhos.jpg',
     },
-
     {
       nome: 'Donuts Americanos',
       descricao:
@@ -287,9 +261,7 @@ export class CardapioComponent implements OnInit, OnDestroy {
     },
   ];
 
-  // Guarda a rota interna usada para buscar comidas.
   private readonly comidasApiUrl = '/api/foods';
-  // Guarda a rota interna usada para buscar bebidas.
   private readonly apiUrl = '/api/drinks';
 
   // =====================================================
@@ -297,30 +269,28 @@ export class CardapioComponent implements OnInit, OnDestroy {
   // =====================================================
 
   ngOnInit(): void {
-    // Solicita as comidas quando o componente e inicializado.
     this.carregarComidas();
-    // Solicita as bebidas quando o componente e inicializado.
     this.carregarBebidas();
   }
 
   carregarComidas(): void {
-    // Faz uma requisicao GET para a API interna de comidas.
     this.http.get<RespostaComidasApi>(this.comidasApiUrl).subscribe({
       next: (resposta) => {
-        // Remove o campo categoria antes de guardar os produtos no cardapio.
-        const comidas = resposta.data.map(({ categoria, ...produto }) => produto);
+        const comidas = resposta.data.map(({ categoria, ...produto }) => ({
+          ...produto,
+          id: String(produto.id),
+          tipo: 'food' as const,
+        }));
 
-        // Mantem apenas os itens classificados como salgados.
         this.comidasSalgadas = comidas.filter(
           (_, indice) => resposta.data[indice].categoria === 'salgados',
         );
-        // Mantem apenas os itens classificados como doces.
+
         this.sobremesas = comidas.filter(
           (_, indice) => resposta.data[indice].categoria === 'doces',
         );
       },
       error: (erro) => {
-        // Registra no console qualquer falha na API de comidas.
         console.error('Erro ao carregar comidas:', erro);
       },
     });
@@ -331,62 +301,41 @@ export class CardapioComponent implements OnInit, OnDestroy {
   // =====================================================
 
   carregarBebidas(): void {
-    // Ativa o estado visual de carregamento.
     this.carregandoBebidas = true;
-    // Limpa o estado anterior de erro antes da nova tentativa.
     this.erroBebidas = false;
 
-    // Faz uma requisicao GET para a API interna de bebidas.
     this.http.get<RespostaApi | BebidaApi[]>(this.apiUrl).subscribe({
       next: (resposta) => {
-        // Aceita tanto uma lista direta quanto a resposta com campo data.
         const bebidasApi = Array.isArray(resposta) ? resposta : resposta.data;
 
-        // Usa bebidas locais se a resposta estiver vazia ou invalida.
         if (!Array.isArray(bebidasApi) || bebidasApi.length === 0) {
-          // Substitui os dados da tela pelos itens de reserva.
           this.bebidas = this.bebidasFallback;
-          // Finaliza o estado de carregamento.
           this.carregandoBebidas = false;
-          // Interrompe o processamento da resposta.
           return;
         }
 
-        // Converte cada registro da API para o modelo visual do cardapio.
         this.bebidas = bebidasApi.map((bebida) => ({
-          // Copia o nome recebido da API.
+          id: String(bebida.id),
+          tipo: 'drink' as const,
           nome: bebida.name,
-
-          // Usa a descricao da API ou uma descricao conforme o tipo.
           descricao:
             bebida.description ||
             (bebida.type === 'hot'
               ? 'Bebida quente preparada especialmente para você.'
               : 'Bebida gelada, refrescante e preparada especialmente para você.'),
-
-          // Garante que o preco seja tratado como numero.
           preco: Number(bebida.price),
-
-          // O cardapio nao recebe preco antigo da API.
           precoAntigo: '',
-
-          // Usa a imagem da API ou uma imagem local alternativa.
           imagem: bebida.image || this.obterImagemBebida(bebida.name),
         }));
 
-        // Finaliza o estado visual de carregamento.
         this.carregandoBebidas = false;
       },
 
       error: (erro) => {
-        // Registra no console a falha da requisicao de bebidas.
         console.error('Erro ao carregar bebidas:', erro);
 
-        // Exibe os dados locais quando a API nao responder.
         this.bebidas = this.bebidasFallback;
-        // Finaliza o estado visual de carregamento.
         this.carregandoBebidas = false;
-        // Mantem a tela sem o indicador de erro atualmente definido pelo projeto.
         this.erroBebidas = false;
       },
     });
@@ -444,67 +393,58 @@ export class CardapioComponent implements OnInit, OnDestroy {
 
   usarImagemReserva(event: Event): void {
     const imagem = event.target;
-    if (!(imagem instanceof HTMLImageElement) || imagem.dataset['reservaAplicada']) return;
+
+    if (!(imagem instanceof HTMLImageElement) || imagem.dataset['reservaAplicada']) {
+      return;
+    }
 
     imagem.dataset['reservaAplicada'] = 'true';
     imagem.src = '/cafepreto.jpg';
   }
 
   // =====================================================
-  // DESTAQUES ("Nossos Favoritos" - carrossel peek)
-  // nome do produto -> selo ('' = sem selo)
-  // Para destacar um produto, acrescente o nome EXATO dele aqui.
-  // A API manda alguns nomes sem acento ("Pao de queijo"), por isso
-  // esses produtos aparecem com as duas grafias.
+  // DESTAQUES
   // =====================================================
 
   readonly destaqueSelos = DESTAQUE_SELOS;
 
   // =====================================================
-  // AVALIAÇÕES (estrelas nos cards)
-  // nome do produto -> nota de 0 a 5
-  // A comparação ignora acento e maiúscula/minúscula, então
-  // "Pão de queijo" e "Pao de queijo" valem o mesmo produto.
-  // Produto que não estiver aqui fica sem estrelas.
+  // AVALIAÇÕES
   // =====================================================
 
   readonly notas: Record<string, number> = {
-    // Salgados
     'Croissants e Folhados Especiais': 4.5,
     'Croissants Recheados': 4.0,
     'Misto Quente': 4.2,
     'Pão com Mortadela': 4.0,
-    'Empadinhas': 4.0,
+    Empadinhas: 4.0,
     'Pão de queijo': 4.5,
     'Mini pão francês': 4.0,
-    'Salgado': 4.0,
-    'Coxinha': 4.0,
+    Salgado: 4.0,
+    Coxinha: 4.0,
 
-    // Doces
     'Bolo de Cenoura com Cobertura de Chocolate': 4.5,
-    'Brownie': 4.0,
+    Brownie: 4.0,
     'Torta Cookie': 4.0,
     'Torta de Morango': 4.5,
     'Croissants Doce': 4.0,
     'Brigadeiro com Morango': 4.0,
     'Mini Churros': 3.9,
-    'Sonhos': 4.0,
+    Sonhos: 4.0,
     'Donuts Americanos': 4.0,
 
-    // Bebidas (os nomes vêm da API). Basta o nome conter a palavra:
-    // "Iced Latte" e "Caramel Latte" pegam a nota de 'Latte'.
-    'Espresso': 4.5,
-    'Americano': 4.2,
-    'Cappuccino': 4.6,
-    'Macchiato': 4.4,
-    'Latte': 4.5,
+    Espresso: 4.5,
+    Americano: 4.2,
+    Cappuccino: 4.6,
+    Macchiato: 4.4,
+    Latte: 4.5,
     'Flat White': 4.5,
-    'Mocha': 4.5,
+    Mocha: 4.5,
     'Cold Brew': 4.5,
-    'Matcha': 4.0,
+    Matcha: 4.0,
     'Chocolate Quente': 4.7,
-    'Chai': 4.3,
-    'Cafe': 4.4,
+    Chai: 4.3,
+    Cafe: 4.4,
   };
 
   private normalizar(texto: string): string {
@@ -515,8 +455,6 @@ export class CardapioComponent implements OnInit, OnDestroy {
       .trim();
   }
 
-  // Chaves mais longas primeiro, para "Flat White" ganhar de "White" e
-  // "Cold Brew" ganhar de "Brew".
   private readonly notasNormalizadas: [string, number][] = Object.entries(this.notas)
     .map(([nome, valor]) => [this.normalizar(nome), valor] as [string, number])
     .sort((a, b) => b[0].length - a[0].length);
@@ -524,39 +462,46 @@ export class CardapioComponent implements OnInit, OnDestroy {
   notaDe(nome: string): number | undefined {
     const alvo = this.normalizar(nome);
 
-    // 1) nome idêntico (sem acento / maiúscula)
     const exata = this.notasNormalizadas.find(([chave]) => chave === alvo);
     if (exata) return exata[1];
 
-    // 2) nome que contém a chave (ex.: "Iced Latte" contém "latte")
     const parcial = this.notasNormalizadas.find(([chave]) => alvo.includes(chave));
     if (parcial) return parcial[1];
 
-    // 3) bebida da API que não está no mapa: recebe uma nota padrão,
-    //    para nenhum café ficar sem estrelas.
     const ehBebida = this.bebidas.some((b) => this.normalizar(b.nome) === alvo);
     return ehBebida ? this.notaPadrao(alvo) : undefined;
   }
 
-  // Nota entre 4.0 e 4.9 calculada a partir do nome: cada bebida sempre
-  // recebe o mesmo valor, mas as bebidas não ficam todas iguais.
   private notaPadrao(nomeNormalizado: string): number {
     let soma = 0;
-    for (const letra of nomeNormalizado) soma += letra.charCodeAt(0);
+
+    for (const letra of nomeNormalizado) {
+      soma += letra.charCodeAt(0);
+    }
+
     return 4 + (soma % 10) / 10;
   }
 
-  // Guarda o resultado para não montar a lista de novo a cada verificação da tela.
+  // =====================================================
+  // DESTAQUES EM CACHE
+  // =====================================================
+
   private destaquesCache: Produto[] = [];
   private destaquesOrigem: Produto[][] = [];
 
   get destaques(): Produto[] {
     const origem = [this.comidasSalgadas, this.sobremesas, this.bebidas];
+
     if (origem.some((lista, i) => lista !== this.destaquesOrigem[i])) {
       this.destaquesOrigem = origem;
+
       const todos = [...this.comidasSalgadas, ...this.sobremesas, ...this.bebidas];
-      this.destaquesCache = todos.filter((p) => this.destaqueSelos[p.nome] !== undefined);
+
+      this.destaquesCache = todos.filter(
+        (produto) => this.destaqueSelos[produto.nome] !== undefined,
+      );
     }
+
     return this.destaquesCache;
   }
 
@@ -588,10 +533,12 @@ export class CardapioComponent implements OnInit, OnDestroy {
     );
   }
 
-  // Na aba "Todos" e sem busca, os destaques ficam só no carrossel.
   private semDestaques(lista: Produto[]): Produto[] {
     const ocultar = this.categoriaSelecionada === 'Todos' && !this.termoBusca;
-    return ocultar ? lista.filter((p) => this.destaqueSelos[p.nome] === undefined) : lista;
+
+    return ocultar
+      ? lista.filter((produto) => this.destaqueSelos[produto.nome] === undefined)
+      : lista;
   }
 
   get salgadosVisiveis(): Produto[] {
@@ -613,6 +560,7 @@ export class CardapioComponent implements OnInit, OnDestroy {
 
     const pertoDoFim =
       window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500;
+
     if (pertoDoFim) {
       this.quantidadeItensVisiveis += this.itensPorLote;
     }
@@ -623,18 +571,24 @@ export class CardapioComponent implements OnInit, OnDestroy {
   // =====================================================
 
   adicionarAoCarrinho(produto: Produto): void {
-    this.carrinhoService.adicionarProduto(produto);
+    this.carrinhoService.adicionarProduto({
+      id: produto.id,
+      tipo: produto.tipo,
+      nome: produto.nome,
+      descricao: produto.descricao,
+      preco: produto.preco,
+      imagem: produto.imagem,
+      quantidade: 1,
+    });
 
     this.mostrarToast(produto.nome);
   }
 
   // =====================================================
-  // AVISO "ADICIONADO AO CARRINHO" (toast)
+  // TOAST
   // =====================================================
 
-  // Lista com no máximo 1 aviso; o id novo faz o aviso reaparecer do zero.
   toasts: { id: number; nome: string }[] = [];
-  // Quanto tempo o aviso fica na tela (a barra do rodapé segue esse tempo).
   readonly toastDuracaoMs = 4000;
 
   private proximoToastId = 0;
@@ -646,7 +600,9 @@ export class CardapioComponent implements OnInit, OnDestroy {
 
   private mostrarToast(nome: string): void {
     clearTimeout(this.toastTimer);
+
     this.toasts = [{ id: ++this.proximoToastId, nome }];
+
     this.toastTimer = setTimeout(() => this.fecharToast(), this.toastDuracaoMs);
   }
 
