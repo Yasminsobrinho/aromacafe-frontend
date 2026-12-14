@@ -1,5 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/angular';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { CepService } from '../../../core/services/cep.service';
 import { Login } from './login';
 
 describe('Testes do Login - Vitest', () => {
@@ -58,7 +62,12 @@ describe('Testes do Cadastro - Angular Testing Library', () => {
   // Abre o formulário de cadastro
   async function abrirCadastro() {
 
-    await render(Login);
+    await render(Login, {
+      providers: [
+        provideHttpClientTesting(),
+        { provide: CepService, useValue: { buscarCep: () => of({ erro: true }) } },
+      ],
+    });
 
     await fireEvent.click(
       screen.getByRole('button', { name: /criar conta/i })
@@ -179,14 +188,14 @@ describe('Testes do Cadastro - Angular Testing Library', () => {
     expect(screen.getByText('Digite seu nome completo.')).toBeTruthy();
     expect(screen.getByText('Informe sua data de nascimento.')).toBeTruthy();
 
-    expect(screen.getByText('Digite um CEP válido.')).toBeTruthy();
-    expect(screen.getByText('Informe o nome da rua.')).toBeTruthy();
+    expect(screen.getByText('Digite um CEP válido (8 números).')).toBeTruthy();
+    expect(screen.getByText('Digite o nome da rua.')).toBeTruthy();
     expect(screen.getByText('Informe o número.')).toBeTruthy();
-    expect(screen.getByText('Informe seu bairro.')).toBeTruthy();
-    expect(screen.getByText('Informe sua cidade.')).toBeTruthy();
+    expect(screen.getByText('Digite o bairro.')).toBeTruthy();
+    expect(screen.getByText('Digite a cidade.')).toBeTruthy();
 
     expect(
-      screen.getByText('Informe a sigla do estado (ex: RJ).')
+      screen.getByText('Informe o estado (2 letras).')
     ).toBeTruthy();
 
     expect(screen.getByText('Digite um e-mail válido.')).toBeTruthy();
@@ -217,7 +226,7 @@ describe('Testes do Cadastro - Angular Testing Library', () => {
       screen.getByRole('button', { name: /criar conta/i })
     );
 
-    expect(screen.getByText('Digite um CEP válido.')).toBeTruthy();
+    expect(screen.getByText('Digite um CEP válido (8 números).')).toBeTruthy();
   });
 
   // Senhas diferentes
@@ -250,6 +259,14 @@ describe('Testes do Cadastro - Angular Testing Library', () => {
     await fireEvent.click(
       screen.getByRole('button', { name: /criar conta/i })
     );
+
+    const http = TestBed.inject(HttpTestingController);
+    const cadastro = http.expectOne({ method: 'POST', url: '/api/auth/register' });
+    expect(cadastro.request.body).toMatchObject({
+      nome: 'Maria Silva', email: 'maria@email.com', endereco: { cep: '22010001' },
+    });
+    cadastro.flush({ token: 'token-ficticio', usuario: { id: 'teste', nome: 'Maria Silva', email: 'maria@email.com', role: 'user' } });
+    http.verify();
 
     expect(
       await screen.findByText('Você já está logado!')

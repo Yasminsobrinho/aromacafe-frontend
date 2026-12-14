@@ -32,6 +32,7 @@ interface DadosAdmin {
           <button class="btn gold" type="button" (click)="editando = !editando">
             {{ editando ? 'Fechar edição' : 'Editar perfil' }}
           </button>
+          <a class="btn about" routerLink="/admin/painel">Abrir painel administrativo</a>
           <a class="btn about" routerLink="/home">Voltar à loja</a>
           <button class="btn about" type="button" (click)="sair()">Sair</button>
         </div>
@@ -167,7 +168,7 @@ export class AdminProfileComponent {
   ];
 permissoes: { nome: string; ativa: boolean }[] = [];
 
- 
+
 
   constructor() {
     // localStorage só existe no navegador (no SSR daria erro e tela branca).
@@ -185,6 +186,7 @@ permissoes: { nome: string; ativa: boolean }[] = [];
 
   sair(): void {
     localStorage.removeItem('aroma_admin_logado');
+    localStorage.removeItem('aroma_admin_token');
     this.router.navigate(['/admin-login']);
   }
 

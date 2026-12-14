@@ -15,6 +15,11 @@ export interface ProdutoCarrinho {
   quantidade: number;
 }
 
+export type NovoProdutoCarrinho = Omit<ProdutoCarrinho, 'quantidade'> & {
+  _id?: string;
+  quantidade?: number;
+};
+
 // Calcula o desconto de um cupom.
 // IMPORTANTE: as regras abaixo precisam ser iguais às do back
 // (back: src/pedidos/cupons.ts). O valor que vale é o do servidor.
@@ -61,9 +66,10 @@ export class CarrinhoService {
   // ADICIONAR PRODUTO
   // =========================================================
 
-  adicionarProduto(produto: any): void {
+  adicionarProduto(produto: NovoProdutoCarrinho): void {
     // O id vem do banco (_id). Aceita "id" ou "_id".
     const id: string | undefined = produto.id ?? produto._id;
+    const quantidade = produto.quantidade ?? 1;
 
     // O tipo diz se é comida (food) ou bebida (drink)
     const tipo: 'food' | 'drink' | undefined =
@@ -91,7 +97,7 @@ export class CarrinhoService {
       }
 
       // Apenas aumenta a quantidade
-      produtoExistente.quantidade++;
+      produtoExistente.quantidade += quantidade;
 
       // Salva novamente o carrinho
       this.salvarCarrinho();
@@ -107,7 +113,7 @@ export class CarrinhoService {
       descricao: produto.descricao,
       preco: produto.preco,
       imagem: produto.imagem,
-      quantidade: 1,
+      quantidade,
     };
 
     // Adiciona o novo produto à lista
@@ -263,7 +269,17 @@ export class CarrinhoService {
     if (produtosSalvos) {
       try {
         // Converte o texto salvo novamente para uma lista
-        this.produtos = JSON.parse(produtosSalvos);
+        const dados: ProdutoCarrinho[] = JSON.parse(produtosSalvos);
+        if (!Array.isArray(dados)) return;
+
+        this.produtos = dados
+          .filter((produto) => produto && typeof produto.nome === 'string' && Number.isFinite(produto.preco))
+          .map((produto) => ({
+            ...produto,
+            quantidade: Number.isInteger(produto.quantidade) && produto.quantidade > 0
+              ? produto.quantidade
+              : 1,
+          }));
       } catch (erro) {
         // Caso o conteúdo esteja corrompido,
         // começa com o carrinho vazio

@@ -70,6 +70,12 @@ export const routes: Routes = [
     title: 'Login do administrador',
   },
   {
+    path: 'admin/painel',
+    loadComponent: () => import('./features/perfil-usuario/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
+    canActivate: [adminGuard],
+    title: 'Painel administrativo',
+  },
+  {
     path: 'admin',
     loadComponent: () =>
       import('./features/perfil-usuario/admin-profile.component').then((m) => m.AdminProfileComponent),

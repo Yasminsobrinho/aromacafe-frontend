@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 
 @Component({
   selector: 'app-admin-login',
@@ -106,26 +107,22 @@ export class AdminLoginComponent {
   senha = '';
   erro = '';
 
-  // Troque esta senha pela senha escolhida pelo grupo.
-  private readonly senhaEquipe = 'AromaCafe2026';
-
-  constructor(private router: Router) {}
+  constructor(private router: Router, private http: HttpClient) {}
 
   entrar(): void {
     this.erro = '';
+    if (!this.nome) { this.erro = 'Selecione seu nome.'; return; }
+    if (!this.senha) { this.erro = 'Digite a senha da equipe.'; return; }
 
-    if (!this.nome) {
-      this.erro = 'Selecione seu nome.';
-      return;
-    }
-
-    if (this.senha !== this.senhaEquipe) {
-      this.erro = 'Senha incorreta.';
-      return;
-    }
-
-    localStorage.setItem('aroma_admin_logado', this.nome);
-
-    this.router.navigate(['/admin']);
+    this.http.post<{ token: string; usuario: { nome: string; role: string } }>(
+      '/api/auth/admin-login', { nome: this.nome, senha: this.senha },
+    ).subscribe({
+      next: (resposta) => {
+        localStorage.setItem('aroma_admin_logado', resposta.usuario.nome);
+        localStorage.setItem('aroma_admin_token', resposta.token);
+        this.router.navigate(['/admin']);
+      },
+      error: () => { this.erro = 'Nome ou senha incorretos. Verifique se o backend está configurado.'; },
+    });
   }
 }

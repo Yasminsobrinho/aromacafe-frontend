@@ -32,7 +32,7 @@ export const adminGuard: CanActivateFn = () => {
   }
 
   try {
-    if (localStorage.getItem('aroma_admin_logado')) {
+    if (localStorage.getItem('aroma_admin_logado') && localStorage.getItem('aroma_admin_token')) {
       return true;
     }
   } catch {}

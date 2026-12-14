@@ -1,4 +1,4 @@
-CSS 
+CSS
 
 /* ========================================
    AVALIAÇÕES - AROMA CAFÉ (Faixa fixa no topo + Borda lateral no Hover)
@@ -74,23 +74,23 @@ CSS
   padding: 32px 28px 30px;
   box-sizing: border-box;
   text-align: center;
-  
+
   /* Degradê forte no topo carregando para o preto absoluto */
   background: linear-gradient(180deg, #2b1a11 0%, #170d08 30%, #0d0704 100%);
-  
+
   /* 🌟 FAIXA FIXA NO TOPO: Ela fica visível o tempo todo */
   border-top: 3px solid #c9a06a;
-  
+
   /* As outras bordas começam transparentes para não dar pulos no layout */
   border-right: 1px solid transparent;
   border-bottom: 1px solid transparent;
   border-left: 1px solid transparent;
-  
+
   /* Cantos levemente mais retos no topo por conta da faixa, e arredondados na base */
   border-radius: 4px 4px 18px 18px;
-  
+
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
-  
+
   /* Transição suave para o contorno acender devagar */
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
