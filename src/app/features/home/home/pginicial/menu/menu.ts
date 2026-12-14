@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { CarrinhoService } from '../../../../carrinho/carrinho/carrinho.service';
 
@@ -12,8 +12,11 @@ import { CarrinhoService } from '../../../../carrinho/carrinho/carrinho.service'
   templateUrl: './menu.html',
 
   styleUrl: './menu.css',
+  host: { '[class.menu-compacto]': 'compacto()' },
 })
 export class Menu {
+  readonly compacto = input(false);
+
   /* ==============================
      IMAGENS
   =============================== */

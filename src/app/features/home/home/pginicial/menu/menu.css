@@ -336,6 +336,61 @@ header {
   }
 }
 
+:host(.menu-compacto) {
+  height: 60px;
+}
+
+:host(.menu-compacto) #nav {
+  height: 60px;
+  background: #100905;
+}
+
+:host(.menu-compacto) #menuPrincipal {
+  top: 60px;
+  max-height: calc(100svh - 60px);
+}
+
+@media (min-width: 700px) {
+  :host(.menu-compacto) #nav {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: max(7%, calc((100% - 1200px) / 2));
+  }
+
+  :host(.menu-compacto) .menuToggle {
+    display: none;
+  }
+
+  :host(.menu-compacto) .logoLink {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  :host(.menu-compacto) #menuPrincipal {
+    grid-column: 2;
+    display: flex;
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  :host(.menu-compacto) #navBar1 {
+    flex-direction: row;
+    gap: clamp(1.15rem, 2.6vw, 2rem);
+    font-size: 0.72rem;
+  }
+
+  :host(.menu-compacto) #navBar1 a {
+    height: 40px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

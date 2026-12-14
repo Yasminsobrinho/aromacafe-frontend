@@ -1,5 +1,6 @@
-import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { SuportePainelService } from './suporte-painel.service';
 
 interface Acao {
   rotulo: string;
@@ -43,12 +44,16 @@ const normalizar = (t: string) =>
 export class Suporte {
   private router = inject(Router);
 
-  aberto = signal(false);
+  readonly aberto = inject(SuportePainelService).aberto;
   digitando = signal(false);
   texto = signal('');
   mensagens = signal<Mensagem[]>([]);
 
   lista = viewChild<ElementRef<HTMLElement>>('lista');
+
+  private readonly rolarAoAbrir = effect(() => {
+    if (this.aberto()) this.rolarParaFim();
+  });
 
   // TROQUE pelo número real (formato: país + DDD + número, sem espaços)
   whatsapp =
@@ -265,7 +270,6 @@ export class Suporte {
   // ABRIR / FECHAR
   alternar(): void {
     this.aberto.update((a) => !a);
-    if (this.aberto()) this.rolarParaFim();
   }
 
   fechar(): void {

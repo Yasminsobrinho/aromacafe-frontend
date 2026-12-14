@@ -1,0 +1,121 @@
+/* Estilos das partes novas do checkout: escolha entrega/retirada, frete e código do pedido.
+   As cores herdam do site; ajuste aqui se quiser. */
+
+.tipo-entrega {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.tipo-entrega label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #cdbdb0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tipo-entrega label.selecionado {
+  border-color: #6f4e37;
+  background: #f6efe9;
+}
+
+.tipo-entrega strong,
+.tipo-entrega small {
+  display: block;
+}
+
+.tipo-entrega small {
+  opacity: 0.7;
+}
+
+.frete-info {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background: #f6efe9;
+}
+
+.frete-info.erro {
+  background: #fdecea;
+  color: #8a1c14;
+}
+
+.frete-info p {
+  margin: 0;
+}
+
+.frete-info p + p {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.codigo-acompanhamento {
+  margin: 1rem auto;
+  padding: 0.8rem 1rem;
+  max-width: 22rem;
+  border: 1px dashed #6f4e37;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.codigo-acompanhamento strong {
+  display: block;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+}
+
+.finalizar[disabled] {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  .tipo-entrega {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* NOVA TENTATIVA DE PAGAMENTO */
+
+.nova-tentativa-pagamento {
+  margin-top: 20px;
+  padding: 18px;
+  background-color: #fff8f3;
+  border: 1px solid #e5d5c8;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.nova-tentativa-pagamento p {
+  margin: 0 0 15px;
+  color: #795548;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.btn-tentar-novamente {
+  width: 100%;
+  padding: 12px 20px;
+  background-color: #6f4e37;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.btn-tentar-novamente:hover:not(:disabled) {
+  background-color: #503725;
+}
+
+.btn-tentar-novamente:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

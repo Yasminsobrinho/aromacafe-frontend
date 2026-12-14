@@ -1,5 +1,5 @@
 <header>
-  <nav id="nav">
+  <nav id="nav" aria-label="Navegação principal">
     <!-- HAMBÚRGUER (celular/tablet) -->
     <button
       type="button"
@@ -22,7 +22,9 @@
       (click)="irParaHome()"
     >
       <span class="logo-nome">Aroma <b>Café</b></span>
-      <span class="logo-sub">Est. 2026</span>
+      @if (!compacto()) {
+        <span class="logo-sub">Est. 2026</span>
+      }
     </a>
 
     <!-- LINKS -->
@@ -42,62 +44,64 @@
     </div>
 
     <!-- ÍCONES -->
-    <div class="acoes">
-      <a
-        routerLink="/cardapio"
-        class="icone so-desktop"
-        aria-label="Buscar no cardápio"
-        (click)="fecharMenu()"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.4"
-          stroke-linecap="round"
-          aria-hidden="true"
+    @if (!compacto()) {
+      <div class="acoes">
+        <a
+          routerLink="/cardapio"
+          class="icone so-desktop"
+          aria-label="Buscar no cardápio"
+          (click)="fecharMenu()"
         >
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m16 16 4.5 4.5" />
-        </svg>
-      </a>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+        </a>
 
-      <a
-        routerLink="/usuario"
-        class="icone so-desktop"
-        aria-label="Abrir página de perfil"
-        (click)="fecharMenu()"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.4"
-          stroke-linecap="round"
-          aria-hidden="true"
+        <a
+          routerLink="/usuario"
+          class="icone so-desktop"
+          aria-label="Abrir página de perfil"
+          (click)="fecharMenu()"
         >
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6" />
-        </svg>
-      </a>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6" />
+          </svg>
+        </a>
 
-      <a routerLink="/carrinho" class="icone" aria-label="Abrir carrinho" (click)="fecharMenu()">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M6 8h12l1 12H5L6 8Z" />
-          <path d="M9 10V7a3 3 0 0 1 6 0v3" />
-        </svg>
-        @if (quantidadeCarrinho > 0) {
-          <span class="contador-carrinho">{{ quantidadeCarrinho }}</span>
-        }
-      </a>
-    </div>
+        <a routerLink="/carrinho" class="icone" aria-label="Abrir carrinho" (click)="fecharMenu()">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 8h12l1 12H5L6 8Z" />
+            <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+          </svg>
+          @if (quantidadeCarrinho > 0) {
+            <span class="contador-carrinho">{{ quantidadeCarrinho }}</span>
+          }
+        </a>
+      </div>
+    }
   </nav>
 </header>

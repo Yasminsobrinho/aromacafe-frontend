@@ -1,0 +1,20 @@
+@if (atalho(); as pedido) {
+  <a
+    class="atalho-pedido"
+    [class.entregue]="pedido.entregue"
+    [routerLink]="['/acompanhar', pedido.codigo]"
+    [state]="pedido.entregue ? { pedidoEntregueAberto: pedido.codigo } : undefined"
+    aria-label="Acompanhar pedido"
+    [attr.aria-describedby]="'atalho-pedido-status'"
+  >
+    <span class="progresso" [style.--progresso]="pedido.progresso + '%'" aria-hidden="true">
+      <span>{{
+        pedido.entregue ? '✓' : pedido.etapa ? pedido.etapa + '/' + pedido.total : '!'
+      }}</span>
+    </span>
+    <span class="texto" id="atalho-pedido-status" aria-live="polite">
+      <strong>{{ pedido.titulo }}</strong>
+      <span>{{ pedido.detalhe }}</span>
+    </span>
+  </a>
+}

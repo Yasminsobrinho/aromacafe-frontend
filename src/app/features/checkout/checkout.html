@@ -1,9 +1,7 @@
-
 <!-- BOTÃO VOLTAR -->
 <a routerLink="/carrinho" class="voltar-menu">← Voltar</a>
 
 <div class="checkout-container">
-
   <!-- CABEÇALHO -->
   <header class="checkout-header">
     <span>AROMA CAFÉ</span>
@@ -12,91 +10,218 @@
   </header>
 
   <main class="checkout-conteudo" *ngIf="!pedidoFinalizado">
-
     <!-- DADOS DE ENTREGA -->
     <section class="dados-entrega">
-
       <div class="titulo-secao">
         <span class="numero-secao">01</span>
         <div>
-          <h2>Dados de entrega</h2>
-          <p>Informe seus dados para receber seu pedido.</p>
+          <h2>{{ tipoEntrega === 'entrega' ? 'Dados de entrega' : 'Seus dados' }}</h2>
+          <p>
+            {{
+              tipoEntrega === 'entrega'
+                ? 'Informe seus dados para receber seu pedido.'
+                : 'Informe seus dados para retirar seu pedido na loja.'
+            }}
+          </p>
         </div>
       </div>
 
-      <div class="campos-grid">
+      <!-- ENTREGA OU RETIRADA -->
+      <div class="tipo-entrega" role="radiogroup" aria-label="Como você quer receber o pedido">
+        <label [class.selecionado]="tipoEntrega === 'entrega'">
+          <input
+            type="radio"
+            name="tipoEntrega"
+            value="entrega"
+            [ngModel]="tipoEntrega"
+            (ngModelChange)="trocarTipoEntrega($event)"
+            [disabled]="pedidoCriado || enviando"
+          />
+          <span>
+            <strong>Entrega</strong>
+            <small>Receba em casa</small>
+          </span>
+        </label>
 
+        <label [class.selecionado]="tipoEntrega === 'retirada'">
+          <input
+            type="radio"
+            name="tipoEntrega"
+            value="retirada"
+            [ngModel]="tipoEntrega"
+            (ngModelChange)="trocarTipoEntrega($event)"
+            [disabled]="pedidoCriado || enviando"
+          />
+          <span>
+            <strong>Retirada na loja</strong>
+            <small>Sem taxa de entrega</small>
+          </span>
+        </label>
+      </div>
+
+      <div class="campos-grid">
         <div class="campo">
           <label for="nome">Nome completo</label>
-          <input id="nome" name="nome" type="text"
+          <input
+            id="nome"
+            name="nome"
+            type="text"
             [(ngModel)]="nome"
             placeholder="Seu nome completo"
-            autocomplete="name" />
+            autocomplete="name"
+            [disabled]="pedidoCriado || enviando"
+          />
         </div>
 
         <div class="campo">
           <label for="email">E-mail</label>
-          <input id="email" name="email" type="email"
+          <input
+            id="email"
+            name="email"
+            type="email"
             [(ngModel)]="email"
             placeholder="seuemail@exemplo.com"
-            autocomplete="email" />
+            autocomplete="email"
+            [disabled]="pedidoCriado || enviando"
+          />
         </div>
 
         <div class="campo">
           <label for="telefone">Telefone</label>
-          <input id="telefone" name="telefone" type="tel"
+          <input
+            id="telefone"
+            name="telefone"
+            type="tel"
             [(ngModel)]="telefone"
             placeholder="(00) 00000-0000"
-            autocomplete="tel" />
+            autocomplete="tel"
+            [disabled]="pedidoCriado || enviando"
+          />
         </div>
 
-        <div class="campo">
-          <label for="cep">CEP</label>
-          <input id="cep" name="cep" type="text"
-            [(ngModel)]="cep"
-            placeholder="00000-000"
-            maxlength="9"
-            autocomplete="postal-code"
-            (blur)="buscarCep()" />
-        </div>
+        <!-- CAMPOS DE ENDEREÇO: só aparecem na entrega -->
+        <ng-container *ngIf="tipoEntrega === 'entrega'">
+          <div class="campo">
+            <label for="cep">CEP</label>
+            <input
+              id="cep"
+              name="cep"
+              type="text"
+              [ngModel]="cep"
+              placeholder="00000-000"
+              maxlength="9"
+              autocomplete="postal-code"
+              inputmode="numeric"
+              required
+              (ngModelChange)="cep = $event; atualizarFrete()"
+              (blur)="buscarCep()"
+              [disabled]="pedidoCriado || enviando"
+            />
+          </div>
 
-        <div class="campo campo-completo">
-          <label for="endereco">Endereço</label>
-          <input id="endereco" name="endereco" type="text"
-            [(ngModel)]="endereco"
-            placeholder="Rua ou Avenida"
-            autocomplete="street-address" />
-        </div>
+          <div class="campo campo-completo">
+            <label for="endereco">Endereço</label>
+            <input
+              id="endereco"
+              name="endereco"
+              type="text"
+              [(ngModel)]="endereco"
+              placeholder="Rua ou Avenida"
+              autocomplete="street-address"
+              [disabled]="pedidoCriado || enviando"
+            />
+          </div>
 
-        <div class="campo">
-          <label for="numero">Número</label>
-          <input id="numero" name="numero" type="text"
-            [(ngModel)]="numero"
-            placeholder="Número"
-            inputmode="numeric"
-            (ngModelChange)="numero = $event.replace(/[^0-9]/g, '')" />
-        </div>
+          <div class="campo">
+            <label for="numero">Número</label>
+            <input
+              id="numero"
+              name="numero"
+              type="text"
+              [(ngModel)]="numero"
+              placeholder="Número"
+              inputmode="numeric"
+              (ngModelChange)="numero = $event.replace(/[^0-9]/g, '')"
+              [disabled]="pedidoCriado || enviando"
+            />
+          </div>
 
-        <div class="campo">
-          <label for="bairro">Bairro</label>
-          <input id="bairro" name="bairro" type="text"
-            [(ngModel)]="bairro"
-            placeholder="Seu bairro" />
-        </div>
+          <div class="campo">
+            <label for="bairro">Bairro</label>
+            <input
+              id="bairro"
+              name="bairro"
+              type="text"
+              [(ngModel)]="bairro"
+              placeholder="Seu bairro"
+              (blur)="atualizarFrete()"
+              [disabled]="pedidoCriado || enviando"
+            />
+          </div>
 
-        <div class="campo campo-completo">
-          <label for="complemento">Complemento (opcional)</label>
-          <input id="complemento" name="complemento" type="text"
-            [(ngModel)]="complemento"
-            placeholder="Apartamento, bloco, referência..." />
-        </div>
+          <div class="campo campo-completo">
+            <label for="complemento">Complemento (opcional)</label>
+            <input
+              id="complemento"
+              name="complemento"
+              type="text"
+              [(ngModel)]="complemento"
+              placeholder="Apartamento, bloco, referência..."
+              [disabled]="pedidoCriado || enviando"
+            />
+          </div>
+        </ng-container>
+      </div>
 
+      <!-- FRETE -->
+      <div class="frete-info" *ngIf="tipoEntrega === 'entrega' && cotando" role="status">
+        <p>Calculando o frete...</p>
+      </div>
+
+      <div
+        class="frete-info"
+        *ngIf="tipoEntrega === 'entrega' && !cotando && cotacao?.atendida"
+        role="status"
+        aria-live="polite"
+      >
+        <p *ngIf="cotacao!.taxa > 0">
+          Entrega:
+          <strong>R$ {{ cotacao!.taxa.toFixed(2) }}</strong>
+          <span *ngIf="cotacao!.previsaoMin">
+            · chega em cerca de {{ cotacao!.previsaoMin }} min
+          </span>
+        </p>
+
+        <p *ngIf="cotacao!.taxa === 0">
+          <strong>Frete grátis!</strong>
+          <span *ngIf="cotacao!.previsaoMin">
+            · chega em cerca de {{ cotacao!.previsaoMin }} min
+          </span>
+        </p>
+
+        <p *ngIf="cotacao!.faltaParaFreteGratis > 0">
+          Faltam R$ {{ cotacao!.faltaParaFreteGratis.toFixed(2) }}
+          em produtos para o frete grátis.
+        </p>
+
+        <p *ngIf="!cotacao!.podeFinalizar">
+          {{ cotacao!.motivo }}. Faltam R$ {{ cotacao!.faltaParaMinimo.toFixed(2) }}
+          para o mínimo.
+        </p>
+      </div>
+
+      <div
+        class="frete-info erro"
+        *ngIf="tipoEntrega === 'entrega' && !cotando && cotacao && !cotacao.atendida"
+        role="alert"
+      >
+        <p>{{ cotacao.motivo }}</p>
+        <p>Você pode escolher "Retirada na loja".</p>
       </div>
     </section>
 
     <!-- FORMAS DE PAGAMENTO -->
     <section class="pagamento">
-
       <div class="titulo-secao">
         <span class="numero-secao">02</span>
         <div>
@@ -106,14 +231,15 @@
       </div>
 
       <div class="opcoes-pagamento">
-
         <!-- PIX -->
-        <label class="opcao-pagamento"
-          [class.selecionado]="formaPagamento === 'Pix'">
-
-          <input type="radio" name="pagamento"
+        <label class="opcao-pagamento" [class.selecionado]="formaPagamento === 'Pix'">
+          <input
+            type="radio"
+            name="pagamento"
             value="Pix"
-            [(ngModel)]="formaPagamento" />
+            [(ngModel)]="formaPagamento"
+            [disabled]="pedidoCriado || enviando"
+          />
 
           <span class="pagamento-icone">✦</span>
 
@@ -126,12 +252,15 @@
         </label>
 
         <!-- CARTÃO -->
-        <label class="opcao-pagamento"
-          [class.selecionado]="formaPagamento === 'Cartão'">
-
-          <input type="radio" name="pagamento"
+        <label class="opcao-pagamento" [class.selecionado]="formaPagamento === 'Cartão'">
+          <input
+            type="radio"
+            name="pagamento"
             value="Cartão"
-            [(ngModel)]="formaPagamento" />
+            [(ngModel)]="formaPagamento"
+            (ngModelChange)="aoSelecionarPagamento($event)"
+            [disabled]="pedidoCriado || enviando"
+          />
 
           <span class="pagamento-icone">▣</span>
 
@@ -144,12 +273,14 @@
         </label>
 
         <!-- DINHEIRO -->
-        <label class="opcao-pagamento"
-          [class.selecionado]="formaPagamento === 'Dinheiro'">
-
-          <input type="radio" name="pagamento"
+        <label class="opcao-pagamento" [class.selecionado]="formaPagamento === 'Dinheiro'">
+          <input
+            type="radio"
+            name="pagamento"
             value="Dinheiro"
-            [(ngModel)]="formaPagamento" />
+            [(ngModel)]="formaPagamento"
+            [disabled]="pedidoCriado || enviando"
+          />
 
           <span class="pagamento-icone">R$</span>
 
@@ -160,216 +291,184 @@
 
           <span class="radio-indicador"></span>
         </label>
-
       </div>
 
       <!-- DETALHES DO PIX -->
-      <div class="detalhes-pagamento"
-        *ngIf="formaPagamento === 'Pix'">
-
+      <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Pix'">
         <h3>Pagamento via Pix</h3>
 
-        <p class="descricao-pagamento">
-          Escaneie o QR Code utilizando o aplicativo do seu banco.
+        <p class="descricao-pagamento" *ngIf="!pedidoCriado">
+          Confirme seu pedido para gerar o QR Code Pix.
         </p>
 
-        <div class="pix-container">
+        <p *ngIf="pagamentoEmProcessamento" role="status">Gerando QR Code Pix. Aguarde...</p>
+        <button
+          *ngIf="pedidoCriado && !respostaPagamento?.pix?.qrCode && !pagamentoRecusado && !pagamentoEmProcessamento"
+          type="button"
+          class="btn-tentar-novamente"
+          (click)="gerarPagamentoPix()"
+        >
+          Buscar código Pix
+        </button>
 
-          <div class="qr-code">
+        <!-- QR CODE PIX -->
+        <div
+          class="pix-container"
+          *ngIf="respostaPagamento?.pix?.qrCode && !pagamentoRecusado && aguardandoConfirmacao"
+        >
+          <p class="descricao-pagamento">
+            Escaneie o QR Code utilizando o aplicativo do seu banco.
+          </p>
+
+          <div class="qr-code" *ngIf="respostaPagamento?.pix?.qrCodeBase64">
             <img
-              src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=AROMA-CAFE-PIX-DEMONSTRACAO"
-              alt="QR Code demonstrativo do Pix" />
+              [src]="'data:image/png;base64,' + respostaPagamento?.pix?.qrCodeBase64"
+              alt="QR Code Pix do Mercado Pago"
+            />
           </div>
 
           <span class="pix-legenda">QR CODE PIX</span>
 
           <div class="chave-pix">
-            <small>Chave Pix</small>
-            <strong>aromacafe@gmail.com</strong>
+            <small>Pix Copia e Cola</small>
+            <strong>{{ respostaPagamento?.pix?.qrCode }}</strong>
           </div>
 
-          <button type="button"
-            class="copiar-pix"
-            (click)="copiarPix()">
-            Copiar chave Pix
-          </button>
+          <button type="button" class="copiar-pix" (click)="copiarPix()">Copiar código Pix</button>
+        </div>
 
-          <p class="aviso-pagamento">
-             
+        <!-- AGUARDANDO CONFIRMAÇÃO -->
+        <p class="aviso-pagamento" *ngIf="aguardandoConfirmacao" role="status" aria-live="polite">
+          Aguardando confirmação do pagamento. Seu pedido será confirmado automaticamente.
+        </p>
+
+        <!-- TENTAR PAGAMENTO NOVAMENTE -->
+        <div class="nova-tentativa-pagamento" *ngIf="pagamentoRecusado">
+          <p>
+            Seu pagamento Pix não foi concluído. Você pode solicitar um novo QR Code sem criar outro
+            pedido.
           </p>
 
+          <button
+            type="button"
+            class="btn-tentar-novamente"
+            [disabled]="preparandoNovaTentativa || pagamentoEmProcessamento"
+            (click)="tentarPagamentoNovamente()"
+          >
+            {{ preparandoNovaTentativa ? 'Preparando...' : 'Gerar novo QR Code' }}
+          </button>
         </div>
       </div>
 
       <!-- DETALHES DO CARTÃO -->
-      <div class="detalhes-pagamento"
-        *ngIf="formaPagamento === 'Cartão'">
+      <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Cartão'">
+        <h3>Pagamento com cartão</h3>
 
-        <h3>Informações do cartão</h3>
-
-        <p class="descricao-pagamento">
-          Preencha os dados do cartão.
+        <p class="descricao-pagamento" *ngIf="!pedidoCriado">
+          Confirme seu pedido para acessar o formulário seguro do Mercado Pago.
         </p>
 
-        <!-- TIPO -->
-        <div class="tipos-cartao">
+        <p
+          class="descricao-pagamento"
+          *ngIf="pedidoCriado && !respostaPagamento && !aguardandoConfirmacao && !pagamentoRecusado"
+        >
+          Preencha os dados do cartão para realizar o pagamento.
+        </p>
 
-          <label [class.ativo]="tipoCartao === 'Crédito'">
-            <input type="radio"
-              name="tipoCartao"
-              value="Crédito"
-              [(ngModel)]="tipoCartao" />
-            <span>Cartão de crédito</span>
-          </label>
+        <div
+          id="cardPaymentBrick_container"
+          [hidden]="
+            !pedidoCriado || !!respostaPagamento || aguardandoConfirmacao || pagamentoRecusado
+          "
+        ></div>
 
-          <label [class.ativo]="tipoCartao === 'Débito'">
-            <input type="radio"
-              name="tipoCartao"
-              value="Débito"
-              [(ngModel)]="tipoCartao" />
-            <span>Cartão de débito</span>
-          </label>
+        <!-- TENTAR PAGAMENTO NOVAMENTE -->
+        <div class="nova-tentativa-pagamento" *ngIf="pagamentoRecusado">
+          <p>Seu pagamento não foi concluído. Você pode tentar novamente sem criar outro pedido.</p>
 
+          <button
+            type="button"
+            class="btn-tentar-novamente"
+            [disabled]="preparandoNovaTentativa || pagamentoEmProcessamento"
+            (click)="tentarPagamentoNovamente()"
+          >
+            {{ preparandoNovaTentativa ? 'Preparando...' : 'Tentar novamente' }}
+          </button>
         </div>
 
-        <!-- FORMULÁRIO -->
-        <div class="formulario-cartao">
+        <p *ngIf="pagamentoEmProcessamento" role="status">Processando pagamento. Aguarde...</p>
 
-          <div class="campo">
-            <label for="nomeCartao">Nome impresso no cartão</label>
-
-            <input id="nomeCartao"
-              name="nomeCartao"
-              type="text"
-              [(ngModel)]="nomeCartao"
-              placeholder="NOME COMO ESTÁ NO CARTÃO"
-              autocomplete="off" />
-          </div>
-
-          <div class="campo">
-            <label for="numeroCartao">Número do cartão</label>
-
-            <input id="numeroCartao"
-              name="numeroCartao"
-              type="text"
-              [(ngModel)]="numeroCartao"
-              (ngModelChange)="formatarCartao()"
-              placeholder="0000 0000 0000 0000"
-              inputmode="numeric"
-              maxlength="19"
-              autocomplete="off" />
-          </div>
-
-          <div class="cartao-campos">
-
-            <div class="campo">
-              <label for="validadeCartao">Validade</label>
-
-              <input id="validadeCartao"
-                name="validadeCartao"
-                type="text"
-                [(ngModel)]="validadeCartao"
-                (ngModelChange)="formatarValidade()"
-                placeholder="MM/AA"
-                maxlength="5"
-                inputmode="numeric"
-                autocomplete="off" />
-            </div>
-
-            <div class="campo">
-              <label for="cvvCartao">CVV</label>
-
-              <input id="cvvCartao"
-                name="cvvCartao"
-                type="password"
-                [(ngModel)]="cvvCartao"
-                (ngModelChange)="formatarCVV()"
-                placeholder="123"
-                maxlength="4"
-                inputmode="numeric"
-                autocomplete="off" />
-            </div>
-
-          </div>
-
-          <p class="aviso-pagamento">
-          
-          </p>
-
-        </div>
+        <p class="aviso-pagamento" *ngIf="aguardandoConfirmacao" role="status" aria-live="polite">
+          Aguardando confirmação do pagamento. Seu pedido será confirmado automaticamente.
+        </p>
       </div>
 
       <!-- DETALHES DO DINHEIRO -->
-      <div class="detalhes-pagamento"
-        *ngIf="formaPagamento === 'Dinheiro'">
+      <p *ngIf="pedidoCriado && !pedidoFinalizado">
+        <a [routerLink]="['/acompanhar', codigoAcompanhamento]">Acompanhar pedido {{ codigoAcompanhamento }}</a>
+      </p>
 
+      <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Dinheiro'">
         <h3>Pagamento em dinheiro</h3>
 
-        <p class="descricao-pagamento">
-          Você pagará quando receber seu pedido.
-        </p>
+        <p class="descricao-pagamento">Você pagará quando receber seu pedido.</p>
 
         <p>Precisa de troco?</p>
 
         <div class="opcoes-troco">
-
           <label>
-            <input type="radio"
+            <input
+              type="radio"
               name="precisaTroco"
               [value]="true"
-              [(ngModel)]="precisaTroco" />
+              [(ngModel)]="precisaTroco"
+              [disabled]="pedidoCriado || enviando"
+            />
             Sim
           </label>
 
           <label>
-            <input type="radio"
+            <input
+              type="radio"
               name="precisaTroco"
               [value]="false"
-              [(ngModel)]="precisaTroco" />
+              [(ngModel)]="precisaTroco"
+              [disabled]="pedidoCriado || enviando"
+            />
             Não
           </label>
-
         </div>
 
-        <div class="campo campo-troco"
-          *ngIf="precisaTroco === true">
-
+        <div class="campo campo-troco" *ngIf="precisaTroco === true">
           <label for="valorTroco">Troco para quanto?</label>
 
-          <input id="valorTroco"
+          <input
+            id="valorTroco"
             name="valorTroco"
             type="number"
             [(ngModel)]="valorTroco"
             placeholder="Ex: 50,00"
             min="0"
-            step="0.01" />
-
+            step="0.01"
+            [disabled]="pedidoCriado || enviando"
+          />
         </div>
       </div>
-
     </section>
 
     <!-- RESUMO DO PEDIDO -->
     <aside class="resumo-pedido">
-
       <h2>Resumo do pedido</h2>
 
-      <p class="resumo-subtitulo">
-        Confira sua seleção.
-      </p>
+      <p class="resumo-subtitulo">Confira sua seleção.</p>
 
-      <div class="produto-resumo"
-        *ngFor="let produto of produtos">
-
+      <div class="produto-resumo" *ngFor="let produto of produtos">
         <div>
           <strong>{{ produto.nome }}</strong>
           <p>Quantidade: {{ produto.quantidade }}</p>
         </div>
 
-        <span>
-          R$ {{ (produto.preco * produto.quantidade).toFixed(2) }}
-        </span>
-
+        <span> R$ {{ (produto.preco * produto.quantidade).toFixed(2) }} </span>
       </div>
 
       <div class="linha-resumo">
@@ -377,12 +476,22 @@
         <span>R$ {{ subtotal.toFixed(2) }}</span>
       </div>
 
-      <div class="linha-resumo desconto"
-        *ngIf="desconto > 0">
-
+      <div class="linha-resumo desconto" *ngIf="desconto > 0">
         <span>Desconto</span>
         <span>- R$ {{ desconto.toFixed(2) }}</span>
+      </div>
 
+      <div class="linha-resumo" *ngIf="tipoEntrega === 'entrega'">
+        <span>Entrega</span>
+        <span>
+          {{
+            cotacao?.atendida
+              ? taxaEntrega > 0
+                ? 'R$ ' + taxaEntrega.toFixed(2)
+                : 'Grátis'
+              : 'a calcular'
+          }}
+        </span>
       </div>
 
       <div class="linha-total">
@@ -390,34 +499,27 @@
         <strong>R$ {{ total.toFixed(2) }}</strong>
       </div>
 
-      <button type="button"
+      <button
+        *ngIf="!pedidoCriado"
+        type="button"
         class="finalizar"
-        (click)="finalizarPedido()">
-        Confirmar pedido →
+        [disabled]="enviando"
+        (click)="finalizarPedido()"
+      >
+        {{ enviando ? 'Enviando...' : 'Confirmar pedido →' }}
       </button>
 
-      <p class="seguranca">
-        ✦ Obrigado por escolher a Aroma Café!
-      </p>
-
+      <p class="seguranca">✦ Obrigado por escolher a Aroma Café!</p>
     </aside>
 
     <!-- MENSAGEM DE ERRO -->
-    <div *ngIf="mensagemErro"
-      class="mensagem-erro"
-      role="alert"
-      aria-live="polite">
-
+    <div *ngIf="mensagemErro" class="mensagem-erro" role="alert" aria-live="polite">
       ⚠ {{ mensagemErro }}
-
     </div>
-
   </main>
 
   <!-- PEDIDO CONFIRMADO -->
-  <section class="pedido-confirmado"
-    *ngIf="pedidoFinalizado">
-
+  <section class="pedido-confirmado" *ngIf="pedidoFinalizado">
     <div class="sucesso-icone">✓</div>
 
     <h2>Pedido realizado com sucesso!</h2>
@@ -428,23 +530,30 @@
 
     <h1>#{{ numeroPedido }}</h1>
 
-    <div class="confirmacao-detalhes">
+    <div class="codigo-acompanhamento">
+      <small>Código para acompanhar seu pedido</small>
+      <strong>{{ codigoAcompanhamento }}</strong>
+    </div>
 
+    <div class="confirmacao-detalhes">
       <p>
         Forma de pagamento:
 
         <strong>
           {{ formaPagamento }}
 
-          <span *ngIf="formaPagamento === 'Cartão'">
-            - {{ tipoCartao }}
-          </span>
+          <span *ngIf="formaPagamento === 'Cartão' && tipoCartao"> - {{ tipoCartao }} </span>
         </strong>
       </p>
 
-      <p *ngIf="formaPagamento === 'Pix'">
-        Chave Pix:
-        <strong>aromacafe@gmail.com</strong>
+      <p *ngIf="formaPagamento === 'Pix' || formaPagamento === 'Cartão'">
+        Status do pagamento:
+        <strong>Pagamento confirmado ✓</strong>
+      </p>
+
+      <p *ngIf="formaPagamento === 'Dinheiro'">
+        Status do pagamento:
+        <strong>Aguardando pagamento</strong>
       </p>
 
       <p *ngIf="formaPagamento === 'Dinheiro' && precisaTroco === true">
@@ -456,36 +565,49 @@
         <strong>Não precisa de troco.</strong>
       </p>
 
-      <p>
-        Total do pedido:
-        <strong>R$ {{ totalPedido.toFixed(2) }}</strong>
-      </p>
-
       <p *ngIf="descontoPedido > 0">
         Desconto:
         <strong>- R$ {{ descontoPedido.toFixed(2) }}</strong>
       </p>
 
+      <p *ngIf="tipoEntregaPedido === 'entrega'">
+        Taxa de entrega:
+        <strong>
+          {{ taxaEntregaPedido > 0 ? 'R$ ' + taxaEntregaPedido.toFixed(2) : 'Grátis' }}
+        </strong>
+      </p>
+
       <p>
+        Total do pedido:
+        <strong>R$ {{ totalPedido.toFixed(2) }}</strong>
+      </p>
+
+      <p *ngIf="tipoEntregaPedido === 'entrega'">
         Entrega em:
         <strong>{{ endereco }}, {{ numero }} - {{ bairro }}</strong>
       </p>
 
-      <p *ngIf="complemento">
+      <p *ngIf="tipoEntregaPedido === 'retirada'">
+        <strong>Retirada na loja.</strong>
+      </p>
+
+      <p *ngIf="tipoEntregaPedido === 'entrega' && complemento">
         Complemento:
         <strong>{{ complemento }}</strong>
       </p>
 
+      <p *ngIf="previsaoPedido">
+        Previsão:
+        <strong>cerca de {{ previsaoPedido }} min</strong>
+      </p>
     </div>
 
-    <p class="mensagem-agradecimento">
-      Agradecemos por escolher a AROMA CAFÉ!
-    </p>
+    <p class="mensagem-agradecimento">Agradecemos por escolher a AROMA CAFÉ!</p>
 
-    <a routerLink="/cardapio" class="voltar-cardapio">
-      Voltar ao cardápio
+    <a [routerLink]="['/acompanhar', codigoAcompanhamento]" class="voltar-cardapio">
+      Acompanhar meu pedido
     </a>
 
+    <a routerLink="/cardapio" class="voltar-cardapio"> Voltar ao cardápio </a>
   </section>
-
 </div>

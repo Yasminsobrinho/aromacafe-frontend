@@ -1,0 +1,196 @@
+<app-menu [compacto]="true" />
+
+<main class="acompanhar">
+  @if (pedido(); as p) {
+    <header class="pedido-cabecalho">
+      <p class="chapeu">Acompanhe seu pedido</p>
+      <h1>Pedido #{{ p.numero }}</h1>
+      @if (mensagemPedido(); as mensagem) {
+        <p class="saudacao">{{ p.cliente }}, {{ mensagem }}</p>
+      }
+    </header>
+
+    <div class="pedido-grade">
+      <div class="andamento">
+        <section class="previsao-card" aria-label="Situação do pedido">
+          @if (p.previsaoEm) {
+            <p class="previsao-label">
+              {{ p.tipoEntrega === 'retirada' ? 'Previsão de retirada' : 'Previsão de entrega' }}
+            </p>
+            <p class="previsao-hora">até {{ hora(p.previsaoEm) }}</p>
+          } @else {
+            <p class="previsao-label">Situação do pedido</p>
+          }
+          <p class="status-atual" [class.status-cancelado]="p.status === 'cancelado'" role="status">
+            {{ situacao() }}
+          </p>
+        </section>
+
+        <ol class="etapas" aria-label="Etapas do pedido">
+          @for (etapa of etapas(); track $index) {
+            <li
+              class="etapa"
+              [class.feita]="etapa.estado === 'feita'"
+              [class.atual]="etapa.estado === 'atual'"
+              [attr.aria-current]="etapa.estado === 'atual' ? 'step' : null"
+            >
+              <span class="marca" aria-hidden="true">
+                @if (etapa.estado === 'feita') {
+                  ✓
+                }
+              </span>
+              <div class="etapa-descricao">
+                <span class="etapa-titulo">{{ etapa.label }}</span>
+                @if (etapa.nota) {
+                  <span class="etapa-nota">{{ etapa.nota }}</span>
+                }
+              </div>
+              @if (etapa.em; as em) {
+                <time class="etapa-hora" [attr.datetime]="em">{{ hora(em) }}</time>
+              }
+            </li>
+          }
+        </ol>
+
+        <section class="preferencias" aria-label="Preferência de avisos">
+          <label class="preferencia-opcao">
+            <input
+              #whats
+              type="checkbox"
+              [checked]="receberWhatsApp()"
+              [disabled]="salvandoPreferencia()"
+              (change)="salvarPreferencia(whats.checked)"
+              aria-describedby="preferencia-descricao"
+            />
+            <span>Quero receber as atualizações deste pedido pelo WhatsApp.</span>
+          </label>
+          <p id="preferencia-descricao">
+            Por enquanto, acompanhe as atualizações nesta página.
+            @if (!encerrado()) {
+              A tela atualiza a cada 30 segundos.
+            }
+          </p>
+          <p class="preferencia-retorno" [class.preferencia-erro]="erroPreferencia()" role="status">
+            {{ salvandoPreferencia() ? 'Salvando preferência…' : mensagemPreferencia() }}
+          </p>
+        </section>
+
+        @if (p.eventos.length > 0) {
+          <details class="historico">
+            <summary>Ver histórico completo</summary>
+            <ul>
+              @for (evento of p.eventos; track $index) {
+                <li>
+                  <time [attr.datetime]="evento.em">{{ quando(evento.em) }}</time>
+                  <span
+                    >{{ evento.status === 'entregue' ? rotuloFinal() : evento.label }}
+                    @if (evento.nota) {
+                      <small>· {{ evento.nota }}</small>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </div>
+
+      <aside class="resumo-pedido" aria-labelledby="resumo-titulo">
+        <h2 id="resumo-titulo">Resumo do pedido</h2>
+        <ul class="itens">
+          @for (item of p.itens; track $index) {
+            <li>
+              <span>{{ item.quantidade }}× {{ item.nome }}</span>
+              <span>{{ brl(item.preco * item.quantidade) }}</span>
+            </li>
+          }
+        </ul>
+
+        <dl class="totais">
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{{ brl(p.subtotal) }}</dd>
+          </div>
+          @if (p.desconto > 0) {
+            <div>
+              <dt>Desconto</dt>
+              <dd>− {{ brl(p.desconto) }}</dd>
+            </div>
+          }
+          @if (p.tipoEntrega === 'entrega') {
+            <div>
+              <dt>Entrega</dt>
+              <dd>{{ p.taxaEntrega > 0 ? brl(p.taxaEntrega) : 'Grátis' }}</dd>
+            </div>
+          }
+          <div class="total">
+            <dt>Total</dt>
+            <dd>{{ brl(p.total) }}</dd>
+          </div>
+        </dl>
+
+        <dl class="detalhes-pedido">
+          <div>
+            <dt>Cliente</dt>
+            <dd>{{ p.dadosCliente?.nome || p.cliente }}</dd>
+          </div>
+          <div>
+            <dt>{{ p.tipoEntrega === 'retirada' ? 'Retirada' : 'Endereço de entrega' }}</dt>
+            @if (p.tipoEntrega === 'retirada') {
+              <dd>No balcão do Aroma Café</dd>
+            } @else if (p.dadosCliente?.endereco; as endereco) {
+              <dd>
+                <span>{{ endereco }}{{ p.dadosCliente?.numero ? ', ' + p.dadosCliente?.numero : '' }}</span>
+                @if (p.dadosCliente?.complemento; as complemento) {
+                  <span>{{ complemento }}</span>
+                }
+                @if (p.dadosCliente?.bairro || p.dadosCliente?.cep) {
+                  <span>{{ p.dadosCliente?.bairro }}{{ p.dadosCliente?.bairro && p.dadosCliente?.cep ? ' · ' : '' }}@if (p.dadosCliente?.cep; as cep) {CEP {{ cep.slice(0, 5) }}-{{ cep.slice(-3) }}}</span>
+                }
+              </dd>
+            } @else {
+              <dd>No endereço informado no pedido</dd>
+            }
+          </div>
+          <div>
+            <dt>Pagamento</dt>
+            <dd>
+              @if (formaDePagamento(); as forma) {
+                <span>{{ forma }}</span>
+              }
+              <span class="pagamento-status">{{ descricaoPagamento() }}</span>
+            </dd>
+          </div>
+        </dl>
+
+        <button type="button" class="falar-loja" (click)="suportePainel.abrir()">
+          Falar com a loja
+        </button>
+      </aside>
+    </div>
+  } @else {
+    <div class="consulta">
+      <h1>Acompanhe seu pedido</h1>
+      @if (erro(); as mensagem) {
+        <p class="erro" role="alert">{{ mensagem }}</p>
+        <a routerLink="/acompanhar" class="link">Tentar com outro código</a>
+      } @else if (!codigo) {
+        <form class="busca" (submit)="$event.preventDefault(); buscar(campo.value)">
+          <label for="codigo">Digite o código que apareceu na confirmação do pedido</label>
+          <input
+            #campo
+            id="codigo"
+            type="text"
+            placeholder="AC-7K2M9Q"
+            autocomplete="off"
+            autocapitalize="characters"
+            required
+          />
+          <button type="submit">Acompanhar</button>
+        </form>
+      } @else {
+        <p class="saudacao" role="status">Carregando seu pedido…</p>
+      }
+    </div>
+  }
+</main>

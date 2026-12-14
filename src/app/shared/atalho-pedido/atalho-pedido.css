@@ -1,0 +1,110 @@
+:host {
+  display: contents;
+}
+
+.atalho-pedido {
+  --fundo: #f6edda;
+  --texto: #2b1811;
+  --anel: #8c592b;
+  --trilha: #d7c4a3;
+  --tamanho-anel: 60px;
+  --borda-anel: 6px;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: min(310px, calc(100dvw - 2 * var(--margem-flutuante)));
+  min-height: 82px;
+  padding: 10px 17px 10px 11px;
+  border-radius: 999px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: 'Jost', sans-serif;
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 30%);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.atalho-pedido:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgb(0 0 0 / 38%);
+}
+
+.atalho-pedido:focus-visible {
+  outline: 2px solid #d5a969;
+  outline-offset: 4px;
+}
+
+.entregue {
+  --fundo: #2e6845;
+  --texto: #fff;
+  --anel: #fff;
+  --trilha: #fff;
+}
+
+.progresso {
+  display: grid;
+  flex: 0 0 var(--tamanho-anel);
+  place-items: center;
+  height: var(--tamanho-anel);
+  border-radius: 50%;
+  background: conic-gradient(var(--anel) var(--progresso), var(--trilha) 0);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.progresso > span {
+  display: grid;
+  place-items: center;
+  width: calc(var(--tamanho-anel) - 2 * var(--borda-anel));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--fundo);
+}
+
+.entregue .progresso {
+  font-size: 1.55rem;
+}
+
+.texto {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.texto strong {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.42rem;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+@media (max-width: 600px) {
+  .atalho-pedido {
+    --tamanho-anel: 46px;
+    --borda-anel: 5px;
+    gap: 10px;
+    width: min(245px, calc(100dvw - 2 * var(--margem-flutuante)));
+    min-height: 64px;
+    padding: 8px 13px 8px 9px;
+  }
+
+  .texto {
+    font-size: 0.81rem;
+  }
+
+  .texto strong {
+    font-size: 1.18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atalho-pedido {
+    transition: none;
+  }
+}

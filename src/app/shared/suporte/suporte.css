@@ -1,4 +1,7 @@
 :host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   font-family: 'Jost', sans-serif;
 }
 * {
@@ -6,13 +9,10 @@
 }
 
 .suporte {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 1100;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  min-height: 0;
   gap: 16px;
 }
 
@@ -21,6 +21,7 @@
    ========================= */
 .botao-flutuante {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   height: 58px;
@@ -84,6 +85,7 @@
   width: 380px;
   max-width: calc(100vw - 48px);
   height: min(600px, calc(100svh - 140px));
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -448,10 +450,6 @@ input:focus-visible {
    CELULAR
    ========================= */
 @media (max-width: 600px) {
-  .suporte {
-    right: 14px;
-    bottom: 14px;
-  }
   .painel {
     width: calc(100vw - 28px);
     max-width: none;

@@ -3,11 +3,33 @@ import { Injectable } from '@angular/core';
 
 // Define quais informações cada produto do carrinho possui
 export interface ProdutoCarrinho {
+  // id do produto no banco e se é comida ou bebida.
+  // São opcionais para não quebrar carrinhos antigos, mas
+  // o back precisa deles para aceitar o pedido.
+  id?: string;
+  tipo?: 'food' | 'drink';
   nome: string;
   descricao: string;
   preco: number;
   imagem: string;
   quantidade: number;
+}
+
+// Calcula o desconto de um cupom.
+// IMPORTANTE: as regras abaixo precisam ser iguais às do back
+// (back: src/pedidos/cupons.ts). O valor que vale é o do servidor.
+export function calcularDescontoCupom(codigo: string | null | undefined, subtotal: number): number {
+  const cupom = (codigo ?? '').trim().toUpperCase();
+
+  if (cupom === 'AROMA10') {
+    return Math.round(subtotal * 0.1 * 100) / 100;
+  }
+
+  if (cupom === 'CAFE5') {
+    return Math.min(5, subtotal);
+  }
+
+  return 0;
 }
 
 // Diz que esse serviço poderá ser usado em qualquer parte da aplicação
@@ -20,6 +42,10 @@ export class CarrinhoService {
 
   // Guarda o valor do desconto aplicado
   private desconto: number = 0;
+
+  // Guarda o código do cupom aplicado (ex.: AROMA10).
+  // O back usa esse código para calcular o desconto de verdade.
+  private cupom: string = '';
 
   // Construtor do serviço
   constructor() {
@@ -36,11 +62,34 @@ export class CarrinhoService {
   // =========================================================
 
   adicionarProduto(produto: any): void {
-    // Procura se o produto já existe no carrinho
-    const produtoExistente = this.produtos.find((item) => item.nome === produto.nome);
+    // O id vem do banco (_id). Aceita "id" ou "_id".
+    const id: string | undefined = produto.id ?? produto._id;
+
+    // O tipo diz se é comida (food) ou bebida (drink)
+    const tipo: 'food' | 'drink' | undefined =
+      produto.tipo === 'food' || produto.tipo === 'drink' ? produto.tipo : undefined;
+
+    // Procura se o produto já existe no carrinho.
+    // Primeiro pelo id + tipo; se não achar, pelo nome
+    // (carrinhos antigos não tinham id).
+    let produtoExistente = id
+      ? this.produtos.find((item) => item.id === id && item.tipo === tipo)
+      : undefined;
+
+    if (!produtoExistente) {
+      produtoExistente = this.produtos.find(
+        (item) => item.nome === produto.nome && (!id || !item.id),
+      );
+    }
 
     // Se o produto já estiver no carrinho...
     if (produtoExistente) {
+      // Se ele era de um carrinho antigo (sem id), completa os dados
+      if (id && !produtoExistente.id) {
+        produtoExistente.id = id;
+        produtoExistente.tipo = tipo;
+      }
+
       // Apenas aumenta a quantidade
       produtoExistente.quantidade++;
 
@@ -52,6 +101,8 @@ export class CarrinhoService {
 
     // Cria um novo produto para colocar no carrinho
     const novoProduto: ProdutoCarrinho = {
+      id,
+      tipo,
       nome: produto.nome,
       descricao: produto.descricao,
       preco: produto.preco,
@@ -131,8 +182,9 @@ export class CarrinhoService {
     // Esvazia a lista de produtos
     this.produtos = [];
 
-    // Zera o desconto
+    // Zera o desconto e o cupom
     this.desconto = 0;
+    this.cupom = '';
 
     // Atualiza o localStorage
     this.salvarCarrinho();
@@ -142,9 +194,14 @@ export class CarrinhoService {
   // DEFINIR DESCONTO
   // =========================================================
 
-  definirDesconto(desconto: number): void {
+  // "cupom" é o código aplicado (ex.: AROMA10). É opcional
+  // para continuar funcionando como antes.
+  definirDesconto(desconto: number, cupom: string = ''): void {
     // Guarda o valor do desconto
     this.desconto = desconto;
+
+    // Guarda o código do cupom, sem espaços e em maiúsculas
+    this.cupom = cupom.trim().toUpperCase();
   }
 
   // =========================================================
@@ -152,8 +209,23 @@ export class CarrinhoService {
   // =========================================================
 
   getDesconto(): number {
+    // Se tem cupom, calcula de novo em cima do total atual
+    // (assim o valor sempre bate com o do servidor)
+    if (this.cupom) {
+      return calcularDescontoCupom(this.cupom, this.getTotal());
+    }
+
     // Retorna o desconto atual
     return this.desconto;
+  }
+
+  // =========================================================
+  // PEGAR CUPOM
+  // =========================================================
+
+  getCupom(): string {
+    // Retorna o código do cupom aplicado (vazio se não tem)
+    return this.cupom;
   }
 
   // =========================================================

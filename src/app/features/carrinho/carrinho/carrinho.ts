@@ -302,13 +302,16 @@ export class Carrinho {
   // Essa função é executada quando o cliente
   // clica em "Continuar para checkout".
 
-  continuarParaCheckout(): void {
-    // Envia o valor do desconto para o CarrinhoService.
+    continuarParaCheckout(): void {
+    // Envia o desconto E o código do cupom para o CarrinhoService.
+    // O servidor usa o código para calcular o desconto de verdade.
+    const cupom = this.codigoCupom.trim().toUpperCase();
+    const cupomValido = cupom === 'AROMA10' || cupom === 'CAFE5';
 
-    // Isso é importante porque o checkout também precisa
-    // saber qual desconto foi aplicado.
-
-    this.carrinhoService.definirDesconto(this.desconto);
+    this.carrinhoService.definirDesconto(
+      this.desconto,
+      cupomValido && this.desconto > 0 ? cupom : '',
+    );
   }
 
   // Guarda o nome do produto que está com a confirmação aberta.

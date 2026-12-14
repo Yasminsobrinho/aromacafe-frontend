@@ -1,227 +1,115 @@
-// =========================================================
-// IMPORTS
-// =========================================================
-
-// Importa o render e o screen da Angular Testing Library.
-//
-// render:
-// usado para renderizar o componente no teste.
-//
-// screen:
-// usado para encontrar elementos que o usuário consegue
-// visualizar e interagir na tela.
-import { render, screen } from '@testing-library/angular';
-
-// Importa o userEvent.
-//
-// Ele permite simular ações reais do usuário,
-// como digitar e clicar.
-import userEvent from '@testing-library/user-event';
-// Importa as funções do Vitest usadas no teste.
-//
-// describe:
-// organiza os testes relacionados ao Checkout.
-//
-// it:
-// define o comportamento que queremos testar.
-//
-// expect:
-// verifica se o resultado esperado aconteceu.
-import { describe, it, expect } from 'vitest';
-
-// Importa o componente Checkout que será testado.
+import { provideRouter } from '@angular/router';
+import { fireEvent, render, screen } from '@testing-library/angular';
+import { of, Subject } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { CepService } from '../../core/services/cep.service';
+import { PedidoEmAcompanhamento } from '../../core/services/pedido-em-acompanhamento';
+import {
+  AcompanhamentoPagamento,
+  PedidosApiService,
+} from '../../core/services/pedidos-api.service';
+import { CarrinhoService } from '../carrinho/carrinho/carrinho.service';
 import { Checkout } from './checkout';
 
-// Importa o CarrinhoService.
-//
-// O Checkout precisa desse serviço para conseguir
-// acessar os produtos do carrinho.
-import { CarrinhoService } from '../carrinho/carrinho/carrinho.service';
-
-
-// =========================================================
-// TESTES DO CHECKOUT
-// =========================================================
-
-// describe organiza os testes do componente Checkout.
 describe('Checkout', () => {
-
-  // =======================================================
-  // TESTE: FINALIZAR PEDIDO
-  // =======================================================
-
-  // Verifica se o usuário consegue finalizar um pedido
-  // preenchendo os dados necessários e clicando no botão
-  // "Finalizar pedido".
-  it('deve finalizar o pedido', async () => {
-
-    // =====================================================
-    // PREPARANDO O CARRINHO
-    // =====================================================
-
-    // Cria uma instância do CarrinhoService.
-    //
-    // Precisamos de um produto no carrinho porque o Checkout
-    // não permite finalizar um pedido quando o carrinho
-    // está vazio.
+  it('cota a entrega e só confirma o pedido Pix após a aprovação', async () => {
+    const codigo = 'AC-ABCDEF';
+    const produtoId = '507f1f77bcf86cd799439011';
+    const acompanhamento = new Subject<AcompanhamentoPagamento>();
+    const registrarAtalho = vi.fn();
     const carrinhoService = new CarrinhoService();
-
-    // Adiciona um produto ao carrinho.
-    //
-    // Isso prepara o cenário para o teste.
-    //
-    // O usuário não está sendo simulado aqui porque estamos
-    // apenas preparando o estado inicial do carrinho.
     carrinhoService.adicionarProduto({
+      id: produtoId,
+      tipo: 'food',
       nome: 'Café Expresso',
-      descricao: 'Café expresso tradicional',
-      preco: 10,
+      descricao: 'Café',
+      preco: 30,
       imagem: 'cafe.jpg',
     });
-
-
-    // =====================================================
-    // RENDERIZANDO O CHECKOUT
-    // =====================================================
-
-    // Renderiza o componente Checkout.
-    //
-    // Estamos usando o render da Angular Testing Library,
-    // conforme o conteúdo da aula.
-    //
-    // Também informamos qual CarrinhoService deve ser usado
-    // pelo componente durante o teste.
+    const api = {
+      cotarFrete: vi.fn().mockReturnValue(
+        of({
+          atendida: true,
+          podeFinalizar: true,
+          taxa: 6,
+          previsaoMin: 35,
+          total: 36,
+        }),
+      ),
+      criarPedido: vi.fn().mockReturnValue(
+        of({
+          numero: 10001,
+          subtotal: 30,
+          desconto: 0,
+          taxaEntrega: 6,
+          total: 36,
+          codigoAcompanhamento: codigo,
+          chaveResumo: 'chave-privada-de-teste',
+        }),
+      ),
+      criarPagamento: vi.fn().mockReturnValue(
+        of({
+          orderId: 'ord_1',
+          tentativa: 1,
+          status: 'action_required',
+          pix: { qrCode: 'pix-teste' },
+        }),
+      ),
+      acompanharPagamento: vi.fn().mockReturnValue(acompanhamento),
+    };
     await render(Checkout, {
       providers: [
-        {
-          provide: CarrinhoService,
-          useValue: carrinhoService,
-        },
+        provideRouter([]),
+        { provide: CarrinhoService, useValue: carrinhoService },
+        { provide: PedidosApiService, useValue: api },
+        { provide: PedidoEmAcompanhamento, useValue: { registrar: registrarAtalho } },
+        { provide: CepService, useValue: { buscarCep: vi.fn() } },
       ],
     });
 
+    for (const [campo, valor] of [
+      ['Nome completo', 'João Silva'],
+      ['E-mail', 'joao@example.com'],
+      ['Telefone', '21999999999'],
+      ['CEP', '20040-020'],
+      ['Endereço', 'Rua das Flores'],
+      ['Número', '100'],
+      ['Bairro', 'Centro'],
+    ]) {
+      fireEvent.input(screen.getByLabelText(campo), { target: { value: valor } });
+    }
+    fireEvent.click(screen.getByRole('radio', { name: /Pix/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar pedido/ }));
 
-    // =====================================================
-    // CRIANDO O USUÁRIO
-    // =====================================================
-
-    // Cria um usuário que será usado para simular
-    // as ações que uma pessoa faria na tela.
-    const user = userEvent.setup();
-
-
-    // =====================================================
-    // PREENCHENDO O NOME
-    // =====================================================
-
-    // Procura o campo "Nome completo" na tela.
-    //
-    // Depois simula o usuário digitando seu nome.
-    await user.type(
-      screen.getByLabelText('Nome completo'),
-      'João da Silva',
+    expect(api.cotarFrete).toHaveBeenCalledWith(
+      expect.objectContaining({ cep: '20040020', subtotal: 30 }),
     );
-
-
-    // =====================================================
-    // PREENCHENDO O TELEFONE
-    // =====================================================
-
-    // Procura o campo "Telefone".
-    //
-    // Depois simula o usuário digitando o telefone.
-    await user.type(
-      screen.getByLabelText('Telefone'),
-      '21999999999',
-    );
-
-
-    // =====================================================
-    // PREENCHENDO O ENDEREÇO
-    // =====================================================
-
-    // Procura o campo "Endereço".
-    //
-    // Depois simula o usuário digitando o endereço.
-    await user.type(
-      screen.getByLabelText('Endereço'),
-      'Rua das Flores',
-    );
-
-
-    // =====================================================
-    // PREENCHENDO O NÚMERO
-    // =====================================================
-
-    // Procura o campo "Número".
-    //
-    // Depois simula o usuário digitando o número
-    // da residência.
-    await user.type(
-      screen.getByLabelText('Número'),
-      '100',
-    );
-
-
-    // =====================================================
-    // PREENCHENDO O BAIRRO
-    // =====================================================
-
-    // Procura o campo "Bairro".
-    //
-    // Depois simula o usuário digitando o bairro.
-    await user.type(
-      screen.getByLabelText('Bairro'),
-      'Centro',
-    );
-
-
-    // =====================================================
-    // ESCOLHENDO A FORMA DE PAGAMENTO
-    // =====================================================
-
-    // Procura a opção de pagamento "Pix".
-    //
-    // Depois simula o usuário clicando nessa opção.
-    //
-    // O Pix é utilizado neste teste porque não precisa
-    // de informações adicionais como cartão ou troco.
-    await user.click(
-      screen.getByLabelText('Pix'),
-    );
-
-
-    // =====================================================
-    // FINALIZANDO O PEDIDO
-    // =====================================================
-
-    // Procura o botão "Finalizar pedido".
-    //
-    // getByRole procura o elemento pelo papel que ele possui
-    // na tela.
-    //
-    // Depois simulamos o clique do usuário.
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Finalizar pedido',
+    expect(api.criarPedido).toHaveBeenCalledWith(
+      expect.objectContaining({
+        itens: [{ produtoId, tipo: 'food', quantidade: 1 }],
       }),
     );
+    expect(api.criarPagamento).toHaveBeenCalledWith(
+      expect.objectContaining({
+        numeroPedido: 10001,
+        codigoAcompanhamento: codigo,
+      }),
+    );
+    expect(await screen.findByText('pix-teste')).toBeTruthy();
+    expect(registrarAtalho).toHaveBeenCalledExactlyOnceWith(codigo, 'chave-privada-de-teste');
+    expect(screen.queryByText('Pedido realizado com sucesso!')).toBeNull();
 
-
-    // =====================================================
-    // VERIFICANDO O RESULTADO
-    // =====================================================
-
-    // Depois que o usuário finaliza o pedido,
-    // o Checkout deve mostrar uma mensagem de confirmação.
-    //
-    // Estamos verificando algo que o usuário realmente
-    // consegue enxergar na tela.
-    //
-    // Não estamos verificando diretamente a variável
-    // "pedidoFinalizado" do componente.
-    expect(
-      screen.getByText('Pedido realizado com sucesso! 🎉'),
-    ).toBeTruthy();
-  });
+    await vi.waitFor(() => expect(api.acompanharPagamento).toHaveBeenCalledWith(codigo));
+    acompanhamento.next({
+      codigo,
+      numero: 10001,
+      status: 'recebido',
+      formaPagamento: 'Pix',
+      statusPagamento: 'aprovado',
+      tentativaPagamento: 1,
+      tipoCartao: null,
+    });
+    expect(await screen.findByText('Pedido realizado com sucesso!')).toBeTruthy();
+    expect(carrinhoService.getProdutos()).toHaveLength(0);
+  }, 30_000);
 });

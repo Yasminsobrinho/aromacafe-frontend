@@ -76,5 +76,16 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     title: 'Perfil do administrador',
   },
+    // Acompanhamento do pedido (público: o cliente chega pelo link enviado na mensagem)
+  {
+    path: 'acompanhar',
+    loadComponent: () => import('./features/acompanhar/acompanhar').then((m) => m.Acompanhar),
+    title: 'Acompanhar pedido',
+  },
+  {
+    path: 'acompanhar/:codigo',
+    loadComponent: () => import('./features/acompanhar/acompanhar').then((m) => m.Acompanhar),
+    title: 'Acompanhar pedido',
+  },
   { path: '**', redirectTo: 'home' },
 ];

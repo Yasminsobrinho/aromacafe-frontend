@@ -1,3 +1,24 @@
-* {
-    margin: 0px;
+.acoes-flutuantes {
+  --margem-flutuante: 24px;
+  position: fixed;
+  right: max(var(--margem-flutuante), env(safe-area-inset-right));
+  bottom: max(var(--margem-flutuante), env(safe-area-inset-bottom));
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  max-height: calc(100dvh - var(--margem-flutuante) - max(var(--margem-flutuante), env(safe-area-inset-bottom)));
+  pointer-events: none;
+}
+
+.acoes-flutuantes > * {
+  pointer-events: auto;
+}
+
+@media (max-width: 600px) {
+  .acoes-flutuantes {
+    --margem-flutuante: 14px;
+    gap: 10px;
+  }
 }

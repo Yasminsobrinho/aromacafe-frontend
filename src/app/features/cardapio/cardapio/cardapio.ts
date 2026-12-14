@@ -11,6 +11,9 @@ import { CarrosselPeekComponent } from './carrosel-peek/carrosel-peek';
 import { DESTAQUE_SELOS } from './favoritos-data';
 
 interface Produto {
+  // id do produto no banco e se é comida ou bebida (o pedido precisa dos dois)
+  id?: string;
+  tipo?: 'food' | 'drink';
   nome: string;
   descricao: string;
   preco: number;
@@ -22,6 +25,7 @@ interface Produto {
 interface BebidaApi {
   // Identificador da bebida.
   id: number | string;
+  _id?: string;
   // Nome exibido no cardapio.
   name: string;
   // Tipo da bebida, como quente ou gelada.
@@ -44,7 +48,8 @@ interface RespostaApi {
 
 // Representa uma comida devolvida pelo endpoint /api/foods.
 interface ComidaApi {
-  id: number;
+  id: number | string;
+  _id?: string;
   categoria: 'salgados' | 'doces';
   nome: string;
   descricao: string;
@@ -303,12 +308,22 @@ export class CardapioComponent implements OnInit, OnDestroy {
     this.carregarBebidas();
   }
 
+    // Pega o id do produto. O Mongo usa "_id"; se não vier, usa "id".
+  private idDe(item: { _id?: string; id?: number | string }): string | undefined {
+    const valor = item._id ?? item.id;
+    return valor === undefined ? undefined : String(valor);
+  }
+
   carregarComidas(): void {
     // Faz uma requisicao GET para a API interna de comidas.
     this.http.get<RespostaComidasApi>(this.comidasApiUrl).subscribe({
       next: (resposta) => {
-        // Remove o campo categoria antes de guardar os produtos no cardapio.
-        const comidas = resposta.data.map(({ categoria, ...produto }) => produto);
+        // Remove o campo categoria e guarda o id e o tipo (food) de cada comida.
+        const comidas: Produto[] = resposta.data.map(({ categoria, ...comida }) => ({
+          ...comida,
+          id: this.idDe(comida),
+          tipo: 'food' as const,
+        }));
 
         // Mantem apenas os itens classificados como salgados.
         this.comidasSalgadas = comidas.filter(
@@ -354,6 +369,9 @@ export class CardapioComponent implements OnInit, OnDestroy {
 
         // Converte cada registro da API para o modelo visual do cardapio.
         this.bebidas = bebidasApi.map((bebida) => ({
+          // Guarda o id e o tipo (drink): o pedido precisa dos dois.
+          id: this.idDe(bebida),
+          tipo: 'drink' as const,
           // Copia o nome recebido da API.
           nome: bebida.name,
 
