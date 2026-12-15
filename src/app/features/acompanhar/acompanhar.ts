@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { INTERVALO_ACOMPANHAMENTO_MS } from '../../core/services/pedidos-api.service';
+import { INTERVALO_ACOMPANHAMENTO_MS, type StatusPagamento } from '../../core/services/pedidos-api.service';
 import { PedidoEmAcompanhamento } from '../../core/services/pedido-em-acompanhamento';
 import { Menu } from '../home/home/pginicial/menu/menu';
 import { SuportePainelService } from '../../shared/suporte/suporte-painel.service';
@@ -47,7 +47,9 @@ interface Acompanhamento {
   tipoEntrega: 'entrega' | 'retirada';
   status: string;
   statusLabel: string;
-  statusPagamento: 'pendente' | 'aprovado' | 'recusado' | 'cancelado';
+  statusPagamento: StatusPagamento;
+  podeCancelar?: boolean;
+  cancelamentoPendente?: boolean;
   formaPagamento?: string;
   tipoCartao?: 'credito' | 'debito' | null;
   previsaoEm: string | null;
@@ -89,6 +91,9 @@ export class Acompanhar implements OnInit {
   readonly salvandoPreferencia = signal(false);
   readonly mensagemPreferencia = signal('');
   readonly erroPreferencia = signal(false);
+  readonly confirmandoCancelamento = signal(false);
+  readonly cancelando = signal(false);
+  readonly erroCancelamento = signal('');
 
   readonly encerrado = computed(() => {
     const p = this.pedido();
@@ -140,6 +145,7 @@ export class Acompanhar implements OnInit {
   readonly descricaoPagamento = computed(() => {
     const p = this.pedido();
     if (!p) return '';
+    if (p.status === 'cancelado' && p.statusPagamento === 'cancelado') return 'Nenhuma cobrança realizada';
 
     if (p.formaPagamento === 'Dinheiro') {
       return p.tipoEntrega === 'retirada' ? 'Em dinheiro na retirada' : 'Em dinheiro na entrega';
@@ -150,6 +156,7 @@ export class Acompanhar implements OnInit {
       pendente: 'Aguardando confirmação',
       recusado: 'Pagamento recusado',
       cancelado: 'Pagamento cancelado ou expirado',
+      estornado: 'Estorno confirmado pelo Mercado Pago',
     };
     return situacoes[p.statusPagamento];
   });
@@ -199,7 +206,7 @@ export class Acompanhar implements OnInit {
 
     this.carregar(true);
     const timer = setInterval(() => {
-      if (!this.encerrado() && !this.erro()) this.carregar(false);
+      if (!this.encerrado() && !this.erro() && !this.cancelando()) this.carregar(false);
     }, INTERVALO_ACOMPANHAMENTO_MS);
     this.destroyRef.onDestroy(() => clearInterval(timer));
   }
@@ -215,6 +222,7 @@ export class Acompanhar implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (p) => {
+          if (this.pedido()?.status === 'cancelado' && p.status !== 'cancelado') return;
           if (primeiraVez) this.receberWhatsApp.set(p.receberWhatsApp === true);
           this.pedido.set(p);
           this.erro.set(null);
@@ -231,6 +239,36 @@ export class Acompanhar implements OnInit {
           );
         },
       });
+  }
+
+  abrirCancelamento(): void {
+    this.erroCancelamento.set('');
+    this.confirmandoCancelamento.set(true);
+  }
+
+  cancelarPedido(): void {
+    if (!this.pedido()?.podeCancelar || this.cancelando() || !this.codigo) return;
+    const chave = this.pedidoEmAcompanhamento.chaveDoResumo(this.codigo);
+    if (!chave) return;
+
+    this.cancelando.set(true);
+    this.erroCancelamento.set('');
+    this.http.patch<Acompanhamento>(`${this.urlPedido}/cancelar`, {}, {
+      headers: { 'X-Chave-Resumo': chave },
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (pedido) => {
+        this.pedido.set(pedido);
+        this.cancelando.set(false);
+        this.confirmandoCancelamento.set(false);
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.cancelando.set(false);
+        this.erroCancelamento.set(typeof erro.error?.message === 'string'
+          ? erro.error.message
+          : 'Não foi possível confirmar o cancelamento. Tente novamente ou fale com a loja.');
+        this.carregar(false);
+      },
+    });
   }
 
   salvarPreferencia(receberWhatsApp: boolean): void {
@@ -271,14 +309,5 @@ export class Acompanhar implements OnInit {
 
   hora(iso: string): string {
     return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  }
-
-  quando(iso: string): string {
-    return new Date(iso).toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
   }
 }

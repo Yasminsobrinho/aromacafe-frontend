@@ -294,7 +294,7 @@
       </div>
 
       <!-- DETALHES DO PIX -->
-      <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Pix'">
+      <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Pix' && !pedidoCancelado">
         <h3>Pagamento via Pix</h3>
 
         <p class="descricao-pagamento" *ngIf="!pedidoCriado">
@@ -361,7 +361,7 @@
       </div>
 
       <!-- DETALHES DO CARTÃO -->
-      <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Cartão'">
+      <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Cartão' && !pedidoCancelado">
         <h3>Pagamento com cartão</h3>
 
         <p class="descricao-pagamento" *ngIf="!pedidoCriado">
@@ -403,11 +403,15 @@
         </p>
       </div>
 
-      <!-- DETALHES DO DINHEIRO -->
-      <p *ngIf="pedidoCriado && !pedidoFinalizado">
-        <a [routerLink]="['/acompanhar', codigoAcompanhamento]">Acompanhar pedido {{ codigoAcompanhamento }}</a>
-      </p>
+      <a
+        *ngIf="pedidoCriado && !pedidoFinalizado"
+        class="acompanhar-pedido"
+        [routerLink]="['/acompanhar', codigoAcompanhamento]"
+      >
+        Acompanhar pedido {{ codigoAcompanhamento }}
+      </a>
 
+      <!-- DETALHES DO DINHEIRO -->
       <div class="detalhes-pagamento" *ngIf="formaPagamento === 'Dinheiro'">
         <h3>Pagamento em dinheiro</h3>
 

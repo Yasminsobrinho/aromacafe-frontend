@@ -74,25 +74,6 @@
             {{ salvandoPreferencia() ? 'Salvando preferência…' : mensagemPreferencia() }}
           </p>
         </section>
-
-        @if (p.eventos.length > 0) {
-          <details class="historico">
-            <summary>Ver histórico completo</summary>
-            <ul>
-              @for (evento of p.eventos; track $index) {
-                <li>
-                  <time [attr.datetime]="evento.em">{{ quando(evento.em) }}</time>
-                  <span
-                    >{{ evento.status === 'entregue' ? rotuloFinal() : evento.label }}
-                    @if (evento.nota) {
-                      <small>· {{ evento.nota }}</small>
-                    }
-                  </span>
-                </li>
-              }
-            </ul>
-          </details>
-        }
       </div>
 
       <aside class="resumo-pedido" aria-labelledby="resumo-titulo">
@@ -166,6 +147,27 @@
         <button type="button" class="falar-loja" (click)="suportePainel.abrir()">
           Falar com a loja
         </button>
+        @if (p.podeCancelar) {
+          <div class="cancelamento-pedido">
+            @if (p.cancelamentoPendente) {
+              <p role="status">Aguardando a confirmação do cancelamento.</p>
+            }
+            @if (confirmandoCancelamento()) {
+              <p>Quer cancelar este pedido? Se a cobrança já foi confirmada, o Mercado Pago fará o estorno integral.</p>
+              <button type="button" class="cancelar-pedido" [disabled]="cancelando()" (click)="cancelarPedido()">
+                {{ cancelando() ? 'Cancelando…' : 'Confirmar cancelamento' }}
+              </button>
+              <button type="button" class="manter-pedido" [disabled]="cancelando()" (click)="confirmandoCancelamento.set(false)">
+                Voltar
+              </button>
+            } @else {
+              <button type="button" class="cancelar-pedido" (click)="abrirCancelamento()">Cancelar pedido</button>
+            }
+          </div>
+        }
+        @if (erroCancelamento() && !encerrado()) {
+          <p class="erro-cancelamento" role="alert">{{ erroCancelamento() }}</p>
+        }
       </aside>
     </div>
   } @else {

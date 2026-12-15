@@ -220,6 +220,7 @@ export class Checkout implements OnDestroy {
   pedidoCriado = false;
   pagamentoEmProcessamento = false;
   respostaPagamento: RespostaPagamento | null = null;
+  pedidoCancelado = false;
   aguardandoConfirmacao = false;
   pagamentoRecusado = false;
   preparandoNovaTentativa = false;
@@ -720,6 +721,16 @@ export class Checkout implements OnDestroy {
         ),
       )
       .subscribe((resposta) => {
+        if (resposta.status === 'cancelado') {
+          this.pararConsultaPagamento();
+          this.pedidoCancelado = true;
+          this.pagamentoRecusado = false;
+          this.respostaPagamento = null;
+          this.mensagemErro = 'Este pedido foi cancelado. Confira os detalhes no acompanhamento.';
+          this.cdr.markForCheck();
+          return;
+        }
+
         // PAGAMENTO APROVADO
         if (resposta.statusPagamento === 'aprovado') {
           this.pararConsultaPagamento();

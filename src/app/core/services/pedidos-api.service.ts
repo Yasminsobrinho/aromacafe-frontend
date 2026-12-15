@@ -82,12 +82,14 @@ export interface RespostaPagamento {
   };
 }
 
+export type StatusPagamento = 'pendente' | 'aprovado' | 'recusado' | 'cancelado' | 'estornado';
+
 export interface AcompanhamentoPagamento {
   codigo: string;
   numero: number;
   status: string;
   formaPagamento: string;
-  statusPagamento: 'pendente' | 'aprovado' | 'recusado' | 'cancelado';
+  statusPagamento: StatusPagamento;
   tentativaPagamento: number;
   tipoCartao: 'credito' | 'debito' | null;
 }

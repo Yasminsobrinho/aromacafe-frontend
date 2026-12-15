@@ -229,40 +229,6 @@ h1 {
   color: #ffb7a8;
 }
 
-.historico {
-  margin-top: 0.85rem;
-  color: var(--texto-suave);
-  font-size: 0.84rem;
-}
-
-.historico summary {
-  width: fit-content;
-  color: var(--dourado);
-  cursor: pointer;
-}
-
-.historico ul {
-  display: grid;
-  gap: 0.45rem;
-  margin: 0.65rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.historico li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.1rem 0.65rem;
-}
-
-.historico time {
-  white-space: nowrap;
-}
-
-.historico small {
-  font-size: inherit;
-}
-
 .resumo-pedido {
   align-self: start;
   min-width: 0;
@@ -374,6 +340,47 @@ h1 {
   margin-top: 0.95rem;
 }
 
+.cancelamento-pedido {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+  font-size: 0.87rem;
+}
+
+.cancelamento-pedido p,
+.erro-cancelamento {
+  margin: 0;
+}
+
+.cancelar-pedido,
+.manter-pedido {
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: transparent;
+  color: #7b3027;
+  border: 1px solid #a76c5f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.manter-pedido {
+  color: var(--tinta);
+  border-color: #a08369;
+}
+
+.cancelar-pedido:disabled,
+.manter-pedido:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.erro-cancelamento {
+  margin-top: 0.55rem;
+  color: #7b3027;
+  font-size: 0.87rem;
+}
+
 .falar-loja:hover,
 .busca button:hover,
 .link:hover {
@@ -384,8 +391,7 @@ h1 {
 .busca button:focus-visible,
 .busca input:focus-visible,
 .link:focus-visible,
-.preferencia-opcao input:focus-visible,
-.historico summary:focus-visible {
+.preferencia-opcao input:focus-visible {
   outline: 2px solid var(--dourado);
   outline-offset: 3px;
 }
