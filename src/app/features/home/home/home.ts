@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+
+import { Component, OnDestroy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CarrinhoService } from '../../carrinho/carrinho/carrinho.service';
 import { Sobre } from './pginicial/sobre/sobre';
@@ -7,11 +8,16 @@ import { Playlist } from './pginicial/playlist/playlist';
 import { Rodape } from './pginicial/rodape/rodape';
 import { Menu } from './pginicial/menu/menu';
 import { Avaliacoes } from './pginicial/avaliacoes/avaliacoes';
+
 import {
   CarrosselPeekComponent,
   type ItemCarrossel,
 } from '../../cardapio/cardapio/carrosel-peek/carrosel-peek';
-import { DESTAQUE_SELOS, DESTAQUES_INICIAIS } from '../../cardapio/cardapio/favoritos-data';
+
+import {
+  DESTAQUE_SELOS,
+  DESTAQUES_INICIAIS,
+} from '../../cardapio/cardapio/favoritos-data';
 
 @Component({
   selector: 'app-home',
@@ -29,17 +35,17 @@ import { DESTAQUE_SELOS, DESTAQUES_INICIAIS } from '../../cardapio/cardapio/favo
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
-export class Home {
+export class Home implements OnDestroy {
+
   imgheader = 'imgcentro.jpg';
 
   constructor(private carrinhoService: CarrinhoService) {}
 
-  // "icone" = caminho (path) de um SVG 24x24
+  // DIFERENCIAIS DA CAFETERIA
   diferenciais = [
     {
       titulo: 'Grãos selecionados',
       texto: 'Origem cuidadosa e torra na medida certa.',
-      // TODO: cole aqui o seu path original (essa linha ficou escondida no arquivo corrompido)
       icone: 'M5 8h11v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8z M16 9h2a2 2 0 0 1 0 4h-2',
     },
     {
@@ -59,11 +65,49 @@ export class Home {
     },
   ];
 
+  // PRODUTOS EM DESTAQUE
   readonly destaques = DESTAQUES_INICIAIS;
   readonly destaqueSelos = DESTAQUE_SELOS;
 
+  // NOTIFICAÇÕES DO CARRINHO
+  toasts: { id: number; nome: string }[] = [];
+
+  readonly toastDuracaoMs = 4000;
+
+  private proximoToastId = 0;
+
+  private toastTimer?: ReturnType<typeof setTimeout>;
+
+  // ADICIONAR PRODUTO AO CARRINHO
   adicionarAoCarrinho(produto: ItemCarrossel): void {
     this.carrinhoService.adicionarProduto(produto);
-    alert(`${produto.nome} foi adicionado ao carrinho!`);
+    this.mostrarToast(produto.nome);
+  }
+
+  // EXIBIR NOTIFICAÇÃO
+  private mostrarToast(nome: string): void {
+    clearTimeout(this.toastTimer);
+
+    this.toasts = [
+      {
+        id: ++this.proximoToastId,
+        nome,
+      },
+    ];
+
+    this.toastTimer = setTimeout(() => {
+      this.fecharToast();
+    }, this.toastDuracaoMs);
+  }
+
+  // FECHAR NOTIFICAÇÃO
+  fecharToast(): void {
+    clearTimeout(this.toastTimer);
+    this.toasts = [];
+  }
+
+  // LIMPAR TEMPORIZADOR AO SAIR DA HOME
+  ngOnDestroy(): void {
+    clearTimeout(this.toastTimer);
   }
 }
